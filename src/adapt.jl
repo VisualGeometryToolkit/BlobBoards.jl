@@ -1,6 +1,6 @@
 using VisualGeometryToolkitCore: EllipticFrame, feature_frame, aspect_ratio
 using VisualGeometryToolkitCore: EnsembleProblem, EnsembleKernel, EnsembleResult, StoppingCriterion, StopWhenAny,
-    StopWhenIncrementLess, StopAfterIteration
+    StopWhenIncrementLess, StopAfterIteration, iteration_budget
 
 # =============================================================================
 # Blob Adaptation — an ensemble solve
@@ -136,15 +136,6 @@ blob_adaptation_stops(; max_iter::Integer = toml_default(_TOML_DEFAULTS, "blob_a
                         rtol::Real = toml_default(_TOML_DEFAULTS, "blob_adaptation.stops", "rtol")) =
     StopWhenIncrementLess(Float64(rtol)) | StopAfterIteration(Int(max_iter))
 
-# The budget of a stops criterion: its one `StopAfterIteration` (the host loop's iteration count).
-_stops_budget(c::StopAfterIteration) = c.n
-_stops_budget(c::StopWhenAny) = (n = [_stops_budget(x) for x in c.criteria if _has_budget(x)]; length(n) == 1 ? only(n) : _no_budget(c))
-_stops_budget(c::StoppingCriterion) = _no_budget(c)
-_has_budget(c::StopAfterIteration) = true
-_has_budget(c::StopWhenAny) = any(_has_budget, c.criteria)
-_has_budget(::StoppingCriterion) = false
-_no_budget(c) = throw(ArgumentError(
-    "BlobAdaptation: `stops` must hold one StopAfterIteration(max_iter), the iteration budget; got $(c)"))
 
 # The criterion at the accumulation precision `Ta` (a Float32 kernel compares in Float32).
 _stops_at(::Type{Ta}, c::StopWhenIncrementLess) where {Ta} = StopWhenIncrementLess(Ta(c.rtol))

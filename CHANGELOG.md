@@ -9,6 +9,10 @@ LocalOptimizationDoneRight `"0.8"`), whose estimators are `solve(problem, algori
 
 ### Changed (breaking)
 
+- The blob adaptation's iteration budget is read with VisualGeometryToolkitCore's `iteration_budget(stops)` (the stops'
+  one budget reading); the private `_stops_budget`/`_has_budget` copy is deleted. Stops without a `StopAfterIteration`
+  stay an `ArgumentError` (Core's message, naming it); stops composing two now run the least of their budgets (were
+  refused). Bit-identical.
 - **Renamed** (`fit_` and `find_` name kinds, check_naming R15): `fit_rng` → `board_rng`, `board_fit_keywords` →
   `board_solve_keywords`, `find_boards_table` → `read_find_boards_table` (beside `read_run_config`); same values.
 - **Renamed** (one owner per name, check_duplication; DUPLICATION.toml deleted): `default_config_path` →

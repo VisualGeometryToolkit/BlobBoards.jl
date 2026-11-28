@@ -777,7 +777,7 @@ function _adapt_ka(
         device::KA.Backend
     ) where {S <: Union{Disc, EllipticFrame}}
     N = length(sites)
-    max_iter = _stops_budget(stops)
+    max_iter = iteration_budget(stops)   # the stops' budget (Core's one reading; no budget is its ArgumentError)
     N == 0 && return _unfitted(N)
 
     # Accumulation/solve precision by backend capability: Float64 on
