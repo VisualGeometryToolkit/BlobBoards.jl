@@ -1,0 +1,46 @@
+# The training extension's test project (BlobBoardsTrainingExt): the package with the extension's seven trigger
+# packages. NOT a member of the BlobBoards workspace, so the root resolve never pulls Reactant, Enzyme or Lux; it
+# resolves its own (untracked) Manifest. Run it as test/training/README.md says.
+[deps]
+BlobBoards = "93a5632c-6c4c-4c98-b3b2-221d1d9ee9e0"
+Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
+LocalOptimizationDoneRight = "87a2e6a3-7afc-471f-bd1b-aa3740a29cd9"
+Lux = "b2108857-7c20-44ae-9111-449ecde12c47"
+NNlib = "872c559c-99b0-510c-b3b7-b6c96a88d5cd"
+Optimisers = "3bd65402-5787-11e9-1adc-39752487f4e2"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Reactant = "3c362404-f566-11ee-1572-e11a4b42c853"
+TensorBoardLogger = "899adc3e-224a-11e9-021f-63837185c80f"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+VisualGeometryToolkitCore = "96820d6b-1dad-4e77-ad4a-8276f2ec1ce7"
+VisualGeometryToolkitEstimation = "9a478df9-9a37-4dc7-9070-58617efe7573"
+VisualGeometryToolkitFeatures = "9487290e-790c-4faa-aa87-bc3b5f18b9f7"
+VisualGeometryToolkitIO = "0a7ae7e7-e931-45f8-9bba-03d07899cebc"
+Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
+
+[sources]
+BlobBoards = {path = "../.."}
+# TEMPORARY: solve branch; remove when Core 0.14 etc. are registered (as test/Project.toml's)
+VisualGeometryToolkitCore = {path = "/home/jbpritts/src/_wt-solve-core014/VisualGeometryToolkitCore"}
+VisualGeometryToolkitEstimation = {path = "/home/jbpritts/src/_wt-solve-core014/VisualGeometryToolkitEstimation"}
+VisualGeometryToolkitIO = {path = "/home/jbpritts/src/_wt-solve-core014/VisualGeometryToolkitIO"}
+VisualGeometryToolkitFeatures = {path = "/home/jbpritts/src/_wt-solve-core014/VisualGeometryToolkitFeatures"}
+LocalOptimizationDoneRight = {path = "/home/jbpritts/src/_wt-lodr-solve"}
+
+[compat]
+BlobBoards = "0.8"
+Enzyme = "0.13.134"
+LocalOptimizationDoneRight = "0.8"
+Lux = "1.31.3"
+NNlib = "0.9.45"
+Optimisers = "0.4.9"
+Random = "1"
+Reactant = "0.2.240"
+TensorBoardLogger = "0.1"
+Test = "1"
+VisualGeometryToolkitCore = "0.14"
+VisualGeometryToolkitEstimation = "0.13"
+VisualGeometryToolkitFeatures = "0.10"
+VisualGeometryToolkitIO = "0.12"
+Zygote = "0.7"
+julia = "1.13"

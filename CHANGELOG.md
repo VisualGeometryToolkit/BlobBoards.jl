@@ -113,6 +113,10 @@ LocalOptimizationDoneRight `"0.8"`), whose estimators are `solve(problem, algori
   as for BlobBoards' own files; the writer stamps the host's `config_version` and each delegated owner's under
   `[config_versions]`. `read_run_config` also returns the whole file at the current version (`tables`). Without
   `versions`, both behave as before.
+- `test/training/`: the training extension's test environment (`BlobBoardsTrainingExt` with its seven trigger
+  packages), outside the workspace so its root Manifest never resolves Reactant or Enzyme, and its test
+  (`TrainingConfig`, `OPTIMIZER_TAGS`, the Optimisers rules, the descriptor network). `test/training/README.md`
+  says how to run it, locally and on the cluster.
 
 ### Changed
 

@@ -268,4 +268,7 @@ Pkg.instantiate()'`) and run its scripts with it: `julia --project=examples
 examples/pipeline/find_boards.jl` finds the example boards in the example
 still. The test suite runs with `julia --project=. -e 'using Pkg; Pkg.test()'`,
 and the documentation builds with
-`julia --startup-file=no --project=docs docs/make.jl`.
+`julia --startup-file=no --project=docs docs/make.jl`. The training extension's
+tests have their own environment, outside the workspace: `test/training`
+(`julia --project=test/training test/training/runtests.jl` after instantiating
+it; `test/training/README.md` says how, and how to run it on the cluster).
