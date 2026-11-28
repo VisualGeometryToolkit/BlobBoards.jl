@@ -430,7 +430,8 @@ Consequences:
   to a generation entry point is an `ArgumentError` naming the positional form.
   A config STRUCT keeps its type-valued field (`PatternConfig(; pixel_type)`) —
   that is data, not an argument.
-- **An RNG leads** (slot 2).
+- **An RNG leads** (slot 2), except where a call is solve-shaped: `find_board`'s
+  `rng` is a solve-style keyword, as in `solve(prob, alg; rng)`.
 - **Among the non-mutated inputs, the model or tool leads** (the stack's
   `conventions/signatures.md`: the model or shape first, then the data it
   acts on or is measured against, then parameters):
