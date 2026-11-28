@@ -154,6 +154,11 @@ LocalOptimizationDoneRight `"0.8"`), whose estimators are `solve(problem, algori
   as before (the serial reference, the tracker's own cache). Same results, bit for bit (cached ≡ one-shot on the
   homography and pose arms; serial oracle ≡ engine bit for bit); the engine allocates 8–9 % fewer bytes per
   `find_boards` call on an 8-board scene.
+- The pose disambiguation's selection is VisualGeometryToolkitEstimation's `LikelihoodRatioSelection(refine;
+  stop_on_failed_first = true, undecided_keeps_later = true)` on the seed and its reflection; the package's copy of
+  the selection rule is deleted. The reflection, its separation gate, the slide-back and the result record stay the
+  package's (`PlanarPoseDisambiguation`). Same results, bit for bit (6000 direct calls and the engine's pose arm
+  against the deleted copy; the failed-seed arm is a test item).
 
 ## 0.7.4 (2026-11-24)
 

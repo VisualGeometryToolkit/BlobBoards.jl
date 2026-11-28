@@ -176,6 +176,10 @@ end
     include("suites/raw_pose_arm.jl")
 end
 
+@testitem "pose disambiguation" begin
+    include("suites/pose_disambiguation.jl")
+end
+
 @testitem "serial oracle ≡ engine" begin
     using VisualGeometryToolkitCore: mm, px
     include("suites/oracle.jl")

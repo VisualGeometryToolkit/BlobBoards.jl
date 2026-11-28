@@ -33,6 +33,7 @@ using VisualGeometryToolkitEstimation: VisualGeometryToolkitEstimation,
     # The seeded local optimization (the arm's `Ransac` is config_defaults.jl's import), on the
     # family problems (the homography, the absolute pose and the radial arm's).
     LocalOptimization,
+    LikelihoodRatioSelection,   # the planar pose disambiguation's selection between its two refined branches
     AbsolutePoseProblem, HomographyProblem, RadialHomographyProblem
 # The constraint-problem protocol is VisualGeometryToolkitCore's; RVG's problems add
 # methods to it.
@@ -1152,10 +1153,11 @@ abstract type GeometryConfig end
 # PlanarPoseDisambiguation — the planar pose ambiguity, resolved by a refine
 # =============================================================================
 #
-# Reflect → refine both → likelihood-ratio select, as an algorithm on the pose
-# arm's problem. The pipeline (`find_board`) keeps the find's result when the
-# algorithm keeps the seed (`selected = 0`) and logs every outcome
-# (`_log_disambiguation`); the algorithm itself only estimates.
+# Reflect → refine both → likelihood-ratio select (VisualGeometryToolkitEstimation's
+# LikelihoodRatioSelection), as an algorithm on the pose arm's problem. The
+# pipeline (`find_board`) keeps the find's result when the algorithm keeps the
+# seed (`selected = 0`) and logs every outcome (`_log_disambiguation`); the
+# algorithm itself only estimates.
 
 """
     PlanarPoseDisambiguation(refine::LocalOptimization; min_separation = deg2rad(4), same_basin = deg2rad(1))
@@ -1164,8 +1166,10 @@ The two-fold ambiguity of a pose from a coplanar target (Schweighofer & Pinz 200
 (a VisualGeometryToolkitCore's `RefineKind`): `solve(RefineProblem(f, θ₀, (; extent, mirror_center)),
 PlanarPoseDisambiguation(refine))` on an absolute-pose problem `f` (VisualGeometryToolkitEstimation's
 `AbsolutePoseProblem`) reflects the seed pose `θ₀` about the plane through the target point `mirror_center`
-(VisualGeometryToolkitCore's `mirror`), refines the seed and its reflection by the SAME seeded local optimization
-`solve(RefineProblem(f, θ, (; extent)), refine)`, and keeps the branch of higher score (the seed's on a tie): the post-LO
+(VisualGeometryToolkitCore's `mirror`), and selects between the seed and its reflection by VisualGeometryToolkitEstimation's
+`LikelihoodRatioSelection(refine; stop_on_failed_first = true, undecided_keeps_later = true)` on `(θ₀, θm)`: both refined
+by the SAME seeded local optimization `solve(RefineProblem(f, θ, (; extent)), refine)`, the branch of higher score kept
+(the seed's on a tie; the reflection's when the scores leave the comparison undecided, a NaN difference): the post-LO
 likelihood-ratio test, both branches' qualities one scorer's.
 
 - `min_separation` (radians): the reflection is tried only when it is more than this far from the seed (the branch
@@ -1201,12 +1205,9 @@ function VgtkCore.__solve(prob::RefineProblem{<:AbsolutePoseProblem}, alg::Plana
     separation > alg.min_separation || return _disambiguation_result(θ₀, (), 0, separation)
     # SYMMETRIC LRT: both branches through the IDENTICAL seeded-LO call — same scoring construction, same optimization
     # treatment — so the quality difference is a true log likelihood ratio. (Comparing RANSAC's quality against a
-    # refine's is a units error: different scoring objects — measured to flip healthy boards.)
-    inc = solve(RefineProblem(prob.f, θ₀, p), alg.refine)
-    VgtkCore.found_model(inc) || return _disambiguation_result(θ₀, (inc,), 0, separation)
-    alt = solve(RefineProblem(prob.f, θm, p), alg.refine)
-    VgtkCore.found_model(alt) && !_same_basin(alg, inc, alt) ||
-        return _disambiguation_result(θ₀, (inc, alt), 1, separation)
+    # refine's is a units error: different scoring objects — measured to flip healthy boards.) The seed's refine failing
+    # keeps the seed, the reflection not refined (`stop_on_failed_first`); the reflection's failing keeps the refined seed.
+    #
     # Selector: the post-LO likelihood-ratio test — the branches' marginal scores at their optima (measured on 5028
     # GT-joined decisions: 97.4% correct overall, 82.5% in the d<1 ambiguous core; the retired scale-RSS selector
     # measured 52.6% — a coin). See bmvc2026/scripts/branch_lrt_accuracy.jl.
@@ -1217,7 +1218,12 @@ function VgtkCore.__solve(prob::RefineProblem{<:AbsolutePoseProblem}, alg::Plana
     # |margin| in [0.5, 2) ran 49.5% correct where a true log-LR would predict 73-88% — so do not convert it to a
     # probability without fitting one. Separating the branches when d is small needs information from OUTSIDE the
     # frame (temporal accumulation in `track_boards`), not a better rule here.
-    return _disambiguation_result(θ₀, (inc, alt), inc.metadata.quality - alt.metadata.quality >= 0 ? 1 : 2, separation)
+    sel = solve(RefineProblem(prob.f, (θ₀, θm), p),
+                LikelihoodRatioSelection(alg.refine; stop_on_failed_first = true, undecided_keeps_later = true))
+    (; candidates, selected) = sel.metadata
+    # the slide-back: a reflection refined into the refined seed's basin keeps the refined seed
+    selected == 2 && _same_basin(alg, candidates[1], candidates[2]) && (selected = 1)
+    return _disambiguation_result(θ₀, candidates, selected, separation)
 end
 function _disambiguation_result(θ₀, candidates, selected, separation)
     md = (; candidates, selected, separation)
