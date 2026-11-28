@@ -141,6 +141,15 @@ LocalOptimizationDoneRight `"0.8"`), whose estimators are `solve(problem, algori
   `"unbounded"` is still an `ArgumentError`, its message now naming the key as `` `max_detections` ``.
 - `bmvc2026/`, the paper project, stays on its released environment: it reproduces with BlobBoards 0.7.4 on the Core
   0.13 stack, and is no longer a member of the workspace nor in the naming and duplication gates.
+- The engine's board fits reuse their workspaces again, through Core's cache API (the 0.7 per-thread workspace pools
+  were deleted with the move to `solve`): each agenda entry holds its board's fit caches, the find's `Ransac` cache
+  and the guided refit's `LocalOptimization` cache, `init` on the board's first fit and `solve!(reinit!(c, …))` over
+  the rounds. A cache's result aliases its buffers until its next solve, so the caches are the board's rather than a
+  thread's: the engine reads a board's fit in the round that made it, before the board's next fit, and a committed
+  board leaves the agenda. `find_board` takes them as `fit_caches` (the engine's); without, each fit solves on its own
+  as before (the serial reference, the tracker's own cache). Same results, bit for bit (cached ≡ one-shot on the
+  homography and pose arms; serial oracle ≡ engine bit for bit); the engine allocates 8–9 % fewer bytes per
+  `find_boards` call on an 8-board scene.
 
 ## 0.7.4 (2026-11-24)
 

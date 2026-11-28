@@ -441,8 +441,41 @@ _board_problem(cam::BoundedCamera, pt_correspondences) = AbsolutePoseProblem(Vgt
 # The RANSAC find of an arm: `solve(EstimationProblem(f, (; extent)), ransac; rng)`
 # on the arm's family problem `f`, `ransac` the arm's own `Ransac`, `rng` the
 # board's own stream (`board_rng`).
-_board_find(camera, ransac, pt_correspondences; extent = nothing, rng = Random.default_rng()) =
-    solve(EstimationProblem(_board_problem(camera, pt_correspondences), _fit_context(extent)), ransac; rng)
+# With a board's `caches` (a `_BoardFitCaches`), through its find cache.
+_board_find(camera, ransac, pt_correspondences; extent = nothing, rng = Random.default_rng(), caches = nothing) =
+    _find_solve(EstimationProblem(_board_problem(camera, pt_correspondences), _fit_context(extent)), ransac, rng, caches)
+
+# A board's fit caches (Core's cache API): the engine's agenda entry holds one per board (`_AgendaEntry.fit_caches`),
+# so the board's find and its guided refit reuse their workspaces over the agenda's rounds — `init` on the board's first
+# solve of each, `solve!(reinit!(c, …))` after (a workspace grown only when the data outgrow it). A cache's result
+# ALIASES its buffers until the cache's next solve, so the caches are the board's, not a thread's: the engine reads an
+# entry's fit in the round that made it, before the entry's next fit, and a committed entry leaves the agenda. A slot
+# holding a cache of another problem or algorithm type (none, or the radial arm's two seed kinds) is replaced by a new
+# `init`.
+mutable struct _BoardFitCaches
+    find::Any      # an `EstimationCache` of the arm's `Ransac`, or nothing before the board's first find
+    refine::Any    # an `EstimationCache` of the guided refit's `LocalOptimization`, or nothing before the first
+end
+_BoardFitCaches() = _BoardFitCaches(nothing, nothing)
+
+_find_solve(prob, alg, rng, ::Nothing) = solve(prob, alg; rng)
+function _find_solve(prob, alg, rng, c::_BoardFitCaches)
+    if c.find isa VgtkCore.EstimationCache{<:Any, typeof(prob), typeof(alg)}
+        VgtkCore.reinit!(c.find; f = prob.f, p = prob.p, alg, rng)
+    else
+        c.find = init(prob, alg; rng)
+    end
+    return solve!(c.find)
+end
+_refine_solve(prob, alg, ::Nothing) = solve(prob, alg)
+function _refine_solve(prob, alg, c::_BoardFitCaches)
+    if c.refine isa VgtkCore.EstimationCache{<:Any, typeof(prob), typeof(alg)}
+        VgtkCore.reinit!(c.refine, prob.u0; f = prob.f, p = prob.p, alg)
+    else
+        c.refine = init(prob, alg)
+    end
+    return solve!(c.refine)
+end
 
 # Seeded warm local optimization (no second RANSAC) for the guided final fit:
 # the find's local optimization alone, from `θ₀`, on the guided correspondences,
@@ -454,9 +487,10 @@ _board_find(camera, ransac, pt_correspondences; extent = nothing, rng = Random.d
 # and the pose-ambiguity LRT compare scorer qualities. It is not a
 # `LevenbergMarquardt` refine: a refine runs no scorer (it estimates no scale and
 # forms no consensus set; the robust-estimation contract, B1).
-_board_refine(cam::Union{Nothing, BoundedCamera}, local_optimization, pt_correspondences, θ₀; extent = nothing) =
+# With a board's `caches`, through its refine cache (`_BoardFitCaches`).
+_board_refine(cam::Union{Nothing, BoundedCamera}, local_optimization, pt_correspondences, θ₀; extent = nothing, caches = nothing) =
     length(pt_correspondences) < _refine_min_sample(cam) ? nothing :
-    solve(RefineProblem(_board_problem(cam, pt_correspondences), θ₀, _fit_context(extent)), local_optimization)
+    _refine_solve(RefineProblem(_board_problem(cam, pt_correspondences), θ₀, _fit_context(extent)), local_optimization, caches)
 # The guided refit's floor: a homography's minimal sample; the pose arm refines any set.
 _refine_min_sample(::Nothing) = 4
 _refine_min_sample(::BoundedCamera) = 0
@@ -1305,6 +1339,10 @@ function find_board(
         # collect them beside their own match set.
         on_guided_read = nothing,
         telemetry::Union{Nothing, Telemetry} = nothing,
+        # The board's fit caches (`_BoardFitCaches`, the engine's agenda entry's): its find and guided refit reuse
+        # their workspaces; `nothing` solves each fit on its own. The result then aliases the caches until their next
+        # solve.
+        fit_caches::Union{Nothing, _BoardFitCaches} = nothing,
     )
     camera = _estimation_camera(geometry)
     matches = @something matches match(board_features, image_features, MutualNN(); min_similarity, dm)
@@ -1321,7 +1359,7 @@ function find_board(
     # sidecar `scores` kwarg.
     pt_correspondences = _fit_endpoints(camera, scored)
 
-    res = _board_find(camera, geometry.ransac, pt_correspondences; extent, rng)
+    res = _board_find(camera, geometry.ransac, pt_correspondences; extent, rng, caches = fit_caches)
     VgtkCore.found_model(res) || return nothing
 
     # Planar pose ambiguity (the pose arm's `pose_disambiguation`): reflect the
@@ -1356,7 +1394,7 @@ function find_board(
         if length(g_scored) >= 4
             g_pt = _fit_endpoints(camera, g_scored)
             # Warm LM-guarded local optimization from res.u — no second RANSAC.
-            res2 = _board_refine(camera, _board_local_optimization(geometry), g_pt, res.u; extent)
+            res2 = _board_refine(camera, _board_local_optimization(geometry), g_pt, res.u; extent, caches = fit_caches)
             if !isnothing(res2) && VgtkCore.found_model(res2)
                 # EVERY correspondence the board was fitted on comes back,
                 # weighted: the guided union with the refit's posterior, and
@@ -1826,20 +1864,20 @@ distortion_center(g) = VgtkCore.Point2{Float64}(g.image_size[1] / 2, g.image_siz
 
 # A plain-homography seed of the radial arm is polished as a homography: the arm's strategy, its scorer's half-width
 # on the homography problem.
-_board_refine(::RadialHomographyGeometry, local_optimization, pt_correspondences, θ₀::HomographyMat; extent = nothing) =
+_board_refine(::RadialHomographyGeometry, local_optimization, pt_correspondences, θ₀::HomographyMat; extent = nothing, caches = nothing) =
     _board_refine(
     nothing, LocalOptimization(
         local_optimization.strategy;
         scoring = default_student_t_uniform_scoring(HomographyProblem{Float64}, VgtkEstimation.required_outlier_halfwidth(local_optimization.scoring))
-    ), pt_correspondences, θ₀; extent
+    ), pt_correspondences, θ₀; extent, caches
 )
 # The radial homography is its own manifold (sl(3) ⊕ k) — polish it there, not
 # through a plain homography. The problem's distortion centre is the model's
 # own, which `_board_problem` set to `distortion_center(g)`.
-_board_refine(::RadialHomographyGeometry, local_optimization, pt_correspondences, θ₀::VgtkCore.RadialHomography; extent = nothing) =
-    length(pt_correspondences) < 5 ? nothing : solve(
+_board_refine(::RadialHomographyGeometry, local_optimization, pt_correspondences, θ₀::VgtkCore.RadialHomography; extent = nothing, caches = nothing) =
+    length(pt_correspondences) < 5 ? nothing : _refine_solve(
     RefineProblem(RadialHomographyProblem(pt_correspondences; center = VgtkCore.center(θ₀)), θ₀, _fit_context(extent)),
-    local_optimization
+    local_optimization, caches
 )
 
 # The pose arm: undistort the image under GlobalUndistortion(), detect raw under nothing
@@ -2797,6 +2835,8 @@ mutable struct _AgendaEntry
     # claim skip). Refilled every fitted round; write-only telemetry today
     # (see REFIT_SKIP_LOG).
     deps::Vector{Int32}
+    # The board's fit caches (`_BoardFitCaches`): its find and guided refit reuse their workspaces over the rounds.
+    fit_caches::_BoardFitCaches
 end
 """
     _n_resolved_matches(resolved) -> Int
@@ -2913,7 +2953,7 @@ function _claim_boards(
     # decisive on 260527 (2026-08-17): board c4f@DSC04564, a real 3 m board at
     # the min_inliers frontier, is recovered ONLY via this claim-freed
     # fallback; resolve-once-per-phase (filter-only) loses it at every seed.
-    agenda = [_AgendaEntry(uid, Attributed{Correspondence{Int, Int}, NNMatchMeta}[], 0, Int32[]) for uid in uids]
+    agenda = [_AgendaEntry(uid, Attributed{Correspondence{Int, Int}, NNMatchMeta}[], 0, Int32[], _BoardFitCaches()) for uid in uids]
     # Agenda floor: a board with too few resolved matches gets no trial THIS
     # ROUND — the hopeless tail of the gallery is skipped before any RANSAC
     # runs. Applied per round (the entry stays on the agenda, mirroring the
@@ -3025,8 +3065,8 @@ function _claim_boards(
             e.n_matches = _n_resolved_matches(e.resolved)
         end
         # ---- Parallel fit of every live agenda entry ------------------------
-        # Each fit is independent (read-only image_features; each solve owns
-        # its RANSAC workspace). Only the best candidate commits;
+        # Each fit is independent (read-only image_features; each board owns
+        # its fit caches, `e.fit_caches`, reused over the rounds). Only the best candidate commits;
         # the rest are recomputed next round on the updated claim state, so
         # no fit is ever accepted on inputs a commit has since invalidated.
         # The sort is priority order only — NOT selective: every entry above
@@ -3064,7 +3104,7 @@ function _claim_boards(
                     matches = e.resolved,
                     bundle = bdl,
                     on_guided_read = track_deps ? (j -> push!(e.deps, j)) : nothing,
-                    telemetry,
+                    telemetry, fit_caches = e.fit_caches,
                     guided_rtree = guided_rtrees === nothing ? nothing : guided_rtrees[Float64(cutoff(bdl))],
                     guided_skip = in_claimed,
                     guided_det_ells = det_ells_by_cutoff === nothing ? nothing :
