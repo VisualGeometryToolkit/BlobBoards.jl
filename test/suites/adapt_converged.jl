@@ -79,7 +79,7 @@ end
     end
     @test [f.id for f in full] == findall(!isnothing, res.u)
     @test_throws r"BlobAdaptation: the ensemble's 1 items" solve(EnsembleProblem(BlobBatch(dets, img), 1), BlobAdaptation(), EnsembleKernel(CPU()))
-    @test_throws r"one StopAfterIteration" _ensemble(dets, img; stops = StopWhenIncrementLess(1.0e-6))   # no budget
+    @test_throws r"hold no StopAfterIteration" _ensemble(dets, img; stops = StopWhenIncrementLess(1.0e-6))   # no budget
 
     old = _adapt_cpu(dets, img; stops = blob_adaptation_stops(; max_iter = 20))
     @test [f.id for f in old] == [f.id for f in full]
