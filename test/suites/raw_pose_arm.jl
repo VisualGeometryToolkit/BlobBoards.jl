@@ -94,7 +94,7 @@ end
         EstimationProblem(AbsolutePoseProblem(_MODEL, src .=> dst)),
         Ransac(;
             scoring = scoring_from_toml(Dict{String, Any}("type" => "student_t_uniform", "outlier_halfwidth" => 5.0); problem = AbsolutePoseProblem),
-            local_optimization_strategy = HQ{WelschShape}(; efficiency_constant = tuning_constant(:absolute_pose, "welsch").efficiency_constant)
+            local_optimization_strategy = HQ{WelschShape}(; efficiency_constant = tuning_constant(AbsolutePoseProblem, "welsch").efficiency_constant)
         ); rng = MersenneTwister(1)
     )
     @test VisualGeometryToolkitCore.found_model(est)   # a failed search is a :no_model result, not `nothing` (Estimation 0.5)

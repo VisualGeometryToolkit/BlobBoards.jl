@@ -26,7 +26,7 @@ const _CAM = VisualGeometryToolkitCore.BoundedCamera(
 
 _write(dir, name, s) = (p = joinpath(dir, name); write(p, s); p)
 # The pose arm's find from a `[find_boards.geometry.ransac]` table, and the disambiguation of its own local optimization.
-_pose_ransac(t = Dict{String, Any}()) = board_ransac_from_toml(VgtkEstimation.AbsolutePoseProblem, :absolute_pose, t)
+_pose_ransac(t = Dict{String, Any}()) = board_ransac_from_toml(VgtkEstimation.AbsolutePoseProblem, t)
 _disambiguation(r) = PlanarPoseDisambiguation(BlobBoards._board_local_optimization(r))
 
 @testset "FindBoardsConfig from TOML" begin
@@ -134,7 +134,7 @@ _disambiguation(r) = PlanarPoseDisambiguation(BlobBoards._board_local_optimizati
             )
             g = FindBoardsConfig(p; camera = _CAM).geometry
             @test g.ransac.local_optimization_strategy isa HQ{WelschShape}
-            @test g.ransac.local_optimization_strategy.width.value == tuning_constant(:absolute_pose, "welsch").efficiency_constant   # an EfficiencyConstant width
+            @test g.ransac.local_optimization_strategy.width.value == tuning_constant(VgtkEstimation.AbsolutePoseProblem, "welsch").efficiency_constant   # an EfficiencyConstant width
             @test g.ransac.local_optimization_strategy.max_iter == 7
             @test g.min_inliers == PoseGeometry(_CAM).min_inliers          # siblings inherit
             # It is part of the run record and reloads to the same strategy.
@@ -744,7 +744,7 @@ end
     @test h(FindBoardsConfig(geometry = HomographyGeometry(min_inliers = 12))) == base
     # …but for its RANSAC budget, which decides which boards get annotated
     @test h(FindBoardsConfig(geometry = HomographyGeometry(;
-        ransac = board_ransac_from_toml(VgtkEstimation.HomographyProblem{Float64}, :homography, Dict{String, Any}("max_trials" => 2000))))) != base
+        ransac = board_ransac_from_toml(VgtkEstimation.HomographyProblem{Float64}, Dict{String, Any}("max_trials" => 2000))))) != base
     # the annotation parameters do
     @test config_hash(; config = FindBoardsConfig(), cutoff = 2.5, patch_size = 64, outer_extent = 96.0, min_iou = 0.5) != base
 end
@@ -846,7 +846,7 @@ end
     # board_ransac_toml: the twin of board_ransac_from_toml
     r = cfg.geometry.ransac
     t = BlobBoards.board_ransac_toml(r)
-    @test BlobBoards.board_ransac_toml(board_ransac_from_toml(VgtkEstimation.HomographyProblem{Float64}, :homography, t)) == t
+    @test BlobBoards.board_ransac_toml(board_ransac_from_toml(VgtkEstimation.HomographyProblem{Float64}, t)) == t
     @test t == config_dict(cfg)["geometry"]["ransac"]
     @test !isdefined(BlobBoards, :_ransac_toml)
 end

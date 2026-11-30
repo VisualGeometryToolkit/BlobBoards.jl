@@ -141,17 +141,17 @@ import LocalOptimizationDoneRight
 const _OPTIMIZATION_STRATEGY_TAGS = merge(VgtkEstimation.OPTIMIZATION_STRATEGY_TAGS, LocalOptimizationDoneRight.LODR_STRATEGY_TAGS)
 const _BOARD_RANSAC_KEYS = allowed_keys(RansacConfig, "scoring", "local_optimization_strategy")   # Core's derived key list
 """
-    board_ransac_from_toml(P, class::Symbol, d; defaults = Dict(), section = "find_boards.geometry.ransac") -> Ransac
+    board_ransac_from_toml(P, d; defaults = Dict(), section = "find_boards.geometry.ransac") -> Ransac
 
 A geometry arm's `Ransac` from its `[find_boards.geometry.ransac]` table `d`: `scoring` (a scorer table, read by
 VisualGeometryToolkitEstimation's `scoring_from_toml` for the arm's problem type `P`), `local_optimization_strategy`
-(a strategy table, read by Estimation's loader over its strategies and LocalOptimizationDoneRight's for the arm's
-pipeline class `class`: `:homography`, `:absolute_pose`, `:radial_homography`, …) and the `RansacConfig` fields
+(a strategy table, read by Estimation's loader over its strategies and LocalOptimizationDoneRight's for the class of
+`P`, named by the type itself: a `"cross_validated"` efficiency constant is `P`'s class's) and the `RansacConfig` fields
 (`min_trials`, `max_trials`, `success_prob`). A key `d` leaves out is `defaults`' (a downstream arm's own
 defaults of record, its file's table), and one both leave out is configs/default.toml's `[find_boards.geometry.ransac]`;
 an unknown key is an `ArgumentError`. The one reader for every geometry arm's TOML, downstream arms' included.
 """
-function board_ransac_from_toml(::Type{P}, class::Symbol, d::AbstractDict;
+function board_ransac_from_toml(::Type{P}, d::AbstractDict;
         defaults::AbstractDict = Dict{String, Any}(),
         section::AbstractString = "find_boards.geometry.ransac") where {P}
     check_keys(defaults, _BOARD_RANSAC_KEYS, section)
@@ -160,7 +160,7 @@ function board_ransac_from_toml(::Type{P}, class::Symbol, d::AbstractDict;
     return Ransac(;
         scoring = scoring_from_toml(t["scoring"]; problem = P, section = "$section.scoring"),
         local_optimization_strategy = optimization_strategy_from_toml(t["local_optimization_strategy"];
-            class, section = "$section.local_optimization_strategy", tags = _OPTIMIZATION_STRATEGY_TAGS),
+            class = P, section = "$section.local_optimization_strategy", tags = _OPTIMIZATION_STRATEGY_TAGS),
         config = RansacConfig(; read_table(RansacConfig, t)...),   # Core's reader half of `toml_table`
     )
 end

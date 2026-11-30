@@ -9,6 +9,10 @@ LocalOptimizationDoneRight `"0.8"`), whose estimators are `solve(problem, algori
 
 ### Changed (breaking)
 
+- A configuration's class is named by its problem type (VisualGeometryToolkitEstimation 0.13, the owner's ruling of
+  2026-11-30): `board_ransac_from_toml(P, d; defaults, section)` reads the strategy for the class of the arm's problem type
+  `P` (was `board_ransac_from_toml(P, class::Symbol, d; …)`, the class a second spelling of `P`).
+
 - The blob adaptation's iteration budget is read with VisualGeometryToolkitCore's `iteration_budget(stops)` (the stops'
   one budget reading); the private `_stops_budget`/`_has_budget` copy is deleted. Stops without a `StopAfterIteration`
   stay an `ArgumentError` (Core's message, naming it); stops composing two now run the least of their budgets (were

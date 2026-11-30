@@ -1624,7 +1624,7 @@ struct HomographyGeometry{R <: Ransac} <: GeometryConfig
     min_inliers::Int
 end
 HomographyGeometry(;
-    ransac::Ransac = board_ransac_from_toml(HomographyProblem{Float64}, :homography, Dict{String, Any}()),
+    ransac::Ransac = board_ransac_from_toml(HomographyProblem{Float64}, Dict{String, Any}()),
     min_inliers::Integer = toml_default(_TOML_DEFAULTS, "geometry", "min_inliers"),
 ) = HomographyGeometry(_board_ransac(ransac), Int(min_inliers))
 
@@ -1720,7 +1720,7 @@ PoseGeometry(camera::CameraModel; kw...) = throw(
 )
 function PoseGeometry(
         camera::BoundedCamera;
-        ransac::Ransac = board_ransac_from_toml(AbsolutePoseProblem, :absolute_pose, Dict{String, Any}()),
+        ransac::Ransac = board_ransac_from_toml(AbsolutePoseProblem, Dict{String, Any}()),
         min_inliers::Integer = 6,
         pose_disambiguation::Union{Nothing, PlanarPoseDisambiguation} = nothing,
         undistortion::Union{Nothing, GlobalUndistortion} = nothing,
@@ -1758,7 +1758,7 @@ struct RadialHomographyGeometry{R <: Ransac} <: GeometryConfig
 end
 RadialHomographyGeometry(
     image_size;
-    ransac::Ransac = board_ransac_from_toml(_RadialProblem5, :radial_homography, Dict{String, Any}()),
+    ransac::Ransac = board_ransac_from_toml(_RadialProblem5, Dict{String, Any}()),
     min_inliers::Integer = toml_default(_TOML_DEFAULTS, "geometry", "min_inliers"),
 ) = RadialHomographyGeometry((Int(image_size[1]), Int(image_size[2])), _board_ransac(ransac), Int(min_inliers))
 

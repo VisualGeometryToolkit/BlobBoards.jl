@@ -229,7 +229,7 @@ the table's keys checked against `G`'s fields, the image size REQUIRED (data, li
 pose arm's camera: the sensor extent that fixes the distortion centre, which differs per
 capture session — a value in the file would drift), a `camera` ignored with a warning, and
 `G(image_size; ransac, min_inliers)` built from the keys present (the `[find_boards.geometry.ransac]` table read by
-[`board_ransac_from_toml`](@ref) for the arm's problem type `P` and pipeline class `tag`, its absent keys
+[`board_ransac_from_toml`](@ref) for the arm's problem type `P`, its class; `tag` is the geometry's TOML type, its absent keys
 `ransac_defaults`', a downstream arm's own defaults of record, then the package's). BlobBoards' `RadialHomographyGeometry` reads through it, and so does a radial
 arm another package registers (its [`geometry_from_toml`](@ref) method is one call).
 """
@@ -242,7 +242,7 @@ function radial_geometry_from_toml(::Type{G}, ::Type{P}, tag::Symbol, d; camera 
     camera === nothing || @warn "geometry type = \"$(tag)\" ignores the `camera` keyword"
     return G(
         image_size;
-        ransac = board_ransac_from_toml(P, tag, _ransac_table(d); defaults = ransac_defaults),
+        ransac = board_ransac_from_toml(P, _ransac_table(d); defaults = ransac_defaults),
         present_kwargs(d, "min_inliers" => Int)...
     )
 end
@@ -264,7 +264,7 @@ function _geometry_arm(::Type{HomographyGeometry}, d, camera, _)
     _check_run_keys(d, allowed_keys(HomographyGeometry, :type), "find_boards.geometry")
     camera === nothing || @warn "geometry type = \"homography\" ignores the `camera` keyword"
     return HomographyGeometry(;
-        ransac = board_ransac_from_toml(HomographyProblem{Float64}, :homography, _ransac_table(d)),
+        ransac = board_ransac_from_toml(HomographyProblem{Float64}, _ransac_table(d)),
         present_kwargs(d, "min_inliers" => Int)...
     )
 end
@@ -277,7 +277,7 @@ function _geometry_arm(::Type{PoseGeometry}, d, camera, _)
                 "FindBoardsConfig(path; camera = VisualGeometryToolkitIO.load(BoundedCamera, ...))"
         )
     )
-    ransac = board_ransac_from_toml(AbsolutePoseProblem, :absolute_pose, _ransac_table(d))
+    ransac = board_ransac_from_toml(AbsolutePoseProblem, _ransac_table(d))
     return PoseGeometry(
         camera; ransac,
         pose_disambiguation = _pose_disambiguation_from_toml(get(d, "pose_disambiguation", "none"), ransac),
