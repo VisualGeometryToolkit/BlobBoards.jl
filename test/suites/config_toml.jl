@@ -896,6 +896,24 @@ end
     @test_throws ArgumentError HomographyGeometry(; ransac = VgtkEstimation.Ransac(; scoring = HomographyGeometry().ransac.scoring))
 end
 
+# Python's `find_boards(…, outlier_halfwidth = a, min_inliers = n)` builds its arm with `_geometry_from_keywords`
+# (BlobBoardsPythonExt): the arm's one reader, the Student-t scorer at `a`, the floor `n`, the rest the defaults'.
+@testset "the Python find's arm: outlier_halfwidth and min_inliers through the arm's reader" begin
+    a = 0.9646329181191862
+    for (cam, P, G) in ((nothing, VgtkEstimation.HomographyProblem{Float64}, HomographyGeometry),
+                        (_CAM, VgtkEstimation.AbsolutePoseProblem, PoseGeometry))
+        g = BlobBoards._geometry_from_keywords(cam; outlier_halfwidth = a, min_inliers = 9)
+        @test g isa G && g.min_inliers == 9
+        @test g.ransac.scoring == VgtkEstimation.default_student_t_uniform_scoring(P, a)
+        d = cam === nothing ? HomographyGeometry() : PoseGeometry(cam)
+        @test g.ransac.local_optimization_strategy == d.ransac.local_optimization_strategy
+        @test g.ransac.config == d.ransac.config
+        # no keyword: the arm of record
+        @test config_dict(FindBoardsConfig(; geometry = BlobBoards._geometry_from_keywords(cam))) ==
+              config_dict(FindBoardsConfig(; geometry = d))
+    end
+end
+
 # The versioned converter (decision 11): the configs of record of the paper (bmvc2026, version 1, no
 # `config_version`) read through BB_CONFIG_VERSIONS to the same settings, now as the arm's algorithms.
 @testset "BB_CONFIG_VERSIONS: the configs of record keep loading (2026-11)" begin

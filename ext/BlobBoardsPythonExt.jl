@@ -10,7 +10,6 @@ using JSON: JSON
 import VisualGeometryToolkitIO
 import VisualGeometryToolkitCore
 using VisualGeometryToolkitCore: BoundedCamera   # dispatch token for VisualGeometryToolkitIO.load
-using VisualGeometryToolkitEstimation: HomographyProblem, AbsolutePoseProblem   # the arms' family problems (their scorers' problem types)
 using VisualGeometryToolkitCore: ustrip, m, mm, cm, μm
 using VisualGeometryToolkitCore: px, dpi, pt, inch, Size2, parse_unit, strip_or_bare
 using FlexUnits: Quantity, dimension
@@ -615,16 +614,8 @@ function BlobBoards.find_boards_python(
 
     cam = camera_json === nothing ? nothing :
         VgtkIO.load(BoundedCamera, string(camera_json))
-    # The arm's find at the caller's half-width: its `[find_boards.geometry.ransac]` table with that scorer, the
-    # rest the defaults'.
-    ransac_table = outlier_halfwidth === nothing ? Dict{String, Any}() : Dict{String, Any}(
-        "scoring" => Dict{String, Any}("type" => "student_t_uniform", "outlier_halfwidth" => Float64(outlier_halfwidth)))
-    geo_kw = _filter_kwargs(min_inliers = min_inliers === nothing ? nothing : Int(min_inliers))
-    geometry = cam === nothing ?
-        BlobBoards.HomographyGeometry(;
-            ransac = BlobBoards.board_ransac_from_toml(HomographyProblem{Float64}, :homography, ransac_table), geo_kw...) :
-        BlobBoards.PoseGeometry(cam;
-            ransac = BlobBoards.board_ransac_from_toml(AbsolutePoseProblem, :absolute_pose, ransac_table), geo_kw...)
+    # The arm (homography, or pose on the camera) at the caller's half-width and inlier floor, through the arm's one reader.
+    geometry = BlobBoards._geometry_from_keywords(cam; outlier_halfwidth, min_inliers)
     cfg_kw = _filter_kwargs(
         verify_similarity = verify_similarity === nothing ? nothing : Float64(verify_similarity),
         min_appearance_support = min_appearance_support === nothing ? nothing : Float64(min_appearance_support)

@@ -286,6 +286,17 @@ function _geometry_arm(::Type{PoseGeometry}, d, camera, _)
     )
 end
 
+# The arm a caller's keywords name, through the arm's one reader (`_geometry_from_toml`): the homography arm, or the
+# pose arm on `camera`; the Student-t scorer at `outlier_halfwidth` when one is given (the rest of the find the
+# defaults'), and `min_inliers` when one is given. Python's `find_boards` builds its arm here.
+function _geometry_from_keywords(camera; outlier_halfwidth = nothing, min_inliers = nothing)
+    d = Dict{String, Any}("type" => camera === nothing ? "homography" : "pose")
+    outlier_halfwidth === nothing || (d["ransac"] = Dict{String, Any}("scoring" => Dict{String, Any}(
+        "type" => "student_t_uniform", "outlier_halfwidth" => Float64(outlier_halfwidth))))
+    min_inliers === nothing || (d["min_inliers"] = Int(min_inliers))
+    return _geometry_from_toml(d, camera)
+end
+
 # The tags this package's own arms are written and read under. An arm defined
 # outside the package is loaded through the extension point below (a registry
 # is closed).

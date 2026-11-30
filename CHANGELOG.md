@@ -16,6 +16,10 @@ LocalOptimizationDoneRight `"0.8"`), whose estimators are `solve(problem, algori
   2026-11-30): `board_ransac_from_toml(P, d; defaults, section)` reads the strategy for the class of the arm's problem type
   `P` (was `board_ransac_from_toml(P, class::Symbol, d; …)`, the class a second spelling of `P`).
 
+- Fixed: Python's `find_boards` (BlobBoardsPythonExt) still called `board_ransac_from_toml(P, class, table)`, a
+  `MethodError` on every call. Its arm is now built through the arm's one reader (`_geometry_from_keywords`, the
+  homography or pose arm at the caller's `outlier_halfwidth` and `min_inliers`), tested without Python.
+
 - The blob adaptation's iteration budget is read with VisualGeometryToolkitCore's `iteration_budget(stops)` (the stops'
   one budget reading); the private `_stops_budget`/`_has_budget` copy is deleted. Stops without a `StopAfterIteration`
   stay an `ArgumentError` (Core's message, naming it); stops composing two now run the least of their budgets (were
