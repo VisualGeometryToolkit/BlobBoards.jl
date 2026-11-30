@@ -158,9 +158,8 @@ function board_ransac_from_toml(::Type{P}, d::AbstractDict;
     check_keys(d, _BOARD_RANSAC_KEYS, section)
     t = merge(toml_default(_TOML_DEFAULTS, "geometry", "ransac"), defaults, d)
     return Ransac(;
-        scoring = scoring_from_toml(t["scoring"]; problem = P, section = "$section.scoring"),
-        local_optimization_strategy = optimization_strategy_from_toml(t["local_optimization_strategy"];
-            class = P, section = "$section.local_optimization_strategy", tags = _OPTIMIZATION_STRATEGY_TAGS),
+        scoring = scoring_from_toml(P, t["scoring"]; section = "$section.scoring"),
+        local_optimization_strategy = optimization_strategy_from_toml(P, t["local_optimization_strategy"]; section = "$section.local_optimization_strategy", tags = _OPTIMIZATION_STRATEGY_TAGS),
         config = RansacConfig(; read_table(RansacConfig, t)...),   # Core's reader half of `toml_table`
     )
 end

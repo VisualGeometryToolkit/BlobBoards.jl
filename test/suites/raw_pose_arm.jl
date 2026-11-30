@@ -93,7 +93,7 @@ end
     est = solve(
         EstimationProblem(AbsolutePoseProblem(_MODEL, src .=> dst)),
         Ransac(;
-            scoring = scoring_from_toml(Dict{String, Any}("type" => "student_t_uniform", "outlier_halfwidth" => 5.0); problem = AbsolutePoseProblem),
+            scoring = scoring_from_toml(AbsolutePoseProblem, Dict{String, Any}("type" => "student_t_uniform", "outlier_halfwidth" => 5.0)),
             local_optimization_strategy = HQ{WelschShape}(; efficiency_constant = tuning_constant(AbsolutePoseProblem, "welsch").efficiency_constant)
         ); rng = MersenneTwister(1)
     )

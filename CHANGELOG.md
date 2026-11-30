@@ -9,6 +9,9 @@ LocalOptimizationDoneRight `"0.8"`), whose estimators are `solve(problem, algori
 
 ### Changed (breaking)
 
+- Estimation's readers take their type first: `optimization_strategy_from_toml(P, table)`, `scoring_from_toml(P, table)`
+  (`board_ransac_from_toml` and the tests follow).
+
 - A configuration's class is named by its problem type (VisualGeometryToolkitEstimation 0.13, the owner's ruling of
   2026-11-30): `board_ransac_from_toml(P, d; defaults, section)` reads the strategy for the class of the arm's problem type
   `P` (was `board_ransac_from_toml(P, class::Symbol, d; …)`, the class a second spelling of `P`).

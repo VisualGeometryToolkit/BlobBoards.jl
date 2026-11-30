@@ -883,7 +883,7 @@ end
     refused_kw = (; threshold = 3.0)
     priors = (; scale_prior = VgtkCore.JeffreysPrior(), label_prior = VgtkCore.FlatLabelPrior())
     refused_key["type"] = "student_t_uniform"
-    @test_throws ArgumentError VgtkEstimation.scoring_from_toml(refused_key; problem = HP)
+    @test_throws ArgumentError VgtkEstimation.scoring_from_toml(HP, refused_key)
     @test_throws MethodError StudentTUniformScoring(HP, a; refused_kw..., priors...)
     # An arm's half-width is the configuration's, never a code literal (the owner's TOML-literals rule): every arm's
     # default `ransac` reads `[find_boards.geometry.ransac] scoring` of the package defaults. No literal table remains.
