@@ -17,7 +17,8 @@ write_diagrams(joinpath(@__DIR__, "src", "assets", "generated"))
 makedocs(;
     modules=[BlobBoards],
     authors="James Pritts <jbpritts@gmail.com>",
-    sitename="BlobBoards.jl",
+    # The site is unversioned (built from main): the name carries the version it documents.
+    sitename="BlobBoards.jl v$(pkgversion(BlobBoards))",
     format=Documenter.HTML(;
         assets=["assets/landing_tagline.css", "assets/landing_tagline.js"],
         prettyurls=get(ENV, "CI", "false") == "true" || get(ENV, "BB_DOCS_DEPLOY", "0") == "1",
