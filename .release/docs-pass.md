@@ -1,4 +1,13 @@
-docs-pass: c2c51c7
+docs-pass: 2a0c03c
+landing: blobboards/blobboards.github.io 2cbc795 (no hand edit: the site is the Docs workflow's build of docs/src; the release rebuilds it)
+
+# BlobBoards 0.8.0 on the Core 0.14 stack — at 2a0c03c
+
+The pages and docstrings follow the port and audits 3–5 (`board_ransac_from_toml(P, d; defaults, section)`, the class
+`P`; the Python find's arm through the arm's reader); gated green: the docs build (b10 job 14125) and the suite's `docs`,
+`readme`, `naming`, `agent docs` and argument-order items (b10 job 14115). bmvc2026 is pinned and outside this pass.
+
+# (previous record) docs-pass: c2c51c7
 landing: blobboards/blobboards.github.io 2cbc795 (no hand edit: the site is the Docs workflow's build of docs/src; the release rebuilds it)
 
 # 0.7.4 docs review (the Julia docs skill), on VisualGeometryToolkitCore 0.13.3 / Features 0.9.11 / LODR 0.7.3
