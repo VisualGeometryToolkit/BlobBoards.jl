@@ -1,7 +1,7 @@
-docs-pass: 2a0c03c
+docs-pass: 952dd93
 landing: blobboards/blobboards.github.io 2cbc795 (no hand edit: the site is the Docs workflow's build of docs/src; the release rebuilds it)
 
-# BlobBoards 0.8.0 on the Core 0.14 stack — at 2a0c03c
+# BlobBoards 0.8.0 on the Core 0.14 stack — at 952dd93 (the [sources] removed and the floors raised since 2a0c03c: Project.toml and the CHANGELOG's solve-branch note only)
 
 The pages and docstrings follow the port and audits 3–5 (`board_ransac_from_toml(P, d; defaults, section)`, the class
 `P`; the Python find's arm through the arm's reader); gated green: the docs build (b10 job 14125) and the suite's `docs`,
