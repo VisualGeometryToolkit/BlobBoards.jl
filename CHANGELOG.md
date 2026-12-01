@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 (unreleased)
+## 0.8.0 (2026-12-01)
 
 A breaking release on VisualGeometryToolkitCore 0.14 (`[compat]` VisualGeometryToolkitCore `"0.14"`,
 VisualGeometryToolkitEstimation `"0.13"`, VisualGeometryToolkitFeatures `"0.10"`, VisualGeometryToolkitIO `"0.12"`,
