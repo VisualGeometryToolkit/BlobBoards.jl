@@ -331,7 +331,7 @@
         rec = only(values(store))
         @test only(keys(store)) == :calibration_opencv_default && VGC.extent(rec) == VGC.Size2(W, H)
         @test VGC.model(rec).intrinsics.K ≈ VGC.CameraCalibrationMat(f * px, [cx * px, cy * px]) atol = 1.0e-12   # canonical: OpenCV's cx + 0.5
-        @test_throws PythonCall.PyException corr.write_native_calibration(out, "x", K_cv, np.zeros(6), pp, PythonCall.pytuple((W, H)))
+        @test_throws PythonCall.PyException corr.write_native_calibration(out, "x", K_cv, np.zeros(6), pp, PythonCall.pytuple((W, H)), PythonCall.pydict(Dict("reprojection_error" => 0.0)))   # IO refuses a 6-vector
         recs = VgtkIO.load(Vector{VGC.EuclideanMap}, posesf)
         @test all(((r, k),) -> VGC.geom(r) isa VGC.EuclideanMap{3, Float64, <:Any, <:Any, VGC.TargetFrame{:b1}, VGC.ViewFrame{Symbol("f$(k).png")}}, zip(recs, eachindex(poses)))
         # the loaded pose holds metres (a length is a quantity); the poses above are millimetres

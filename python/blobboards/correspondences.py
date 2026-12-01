@@ -7,9 +7,10 @@ Resolving the references into point arrays and moving the pixels into a calibrat
 convention is VisualGeometryToolkitIO's one export, ``save_correspondences``
 (``export/correspondences/v2``: one row per frame and target, object points in that target's
 own frame, in millimetres — on its surface, so a calibrated target's measured points, not its
-design), and an OpenCV fit becomes the native camera store and poses through its one
-converter, ``convert_opencv_calibration``; this module calls both through Julia and reads
-their files, so no script redoes the half-pixel arithmetic:
+design), an OpenCV fit becomes the native camera store and poses through its one writer of
+the OpenCV shape, ``save_opencv_calibration``, and its one converter,
+``convert_opencv_calibration``, and a run's camera is read by its camera reader; this module
+calls them through Julia, so no script redoes the half-pixel arithmetic or parses a camera:
 
     opencv  top-left pixel centre at (0, 0)   cv2.calibrateCamera
     matlab  top-left pixel centre at (1, 1)   estimateCameraParameters
@@ -20,9 +21,6 @@ import os
 import tempfile
 
 import numpy as np
-
-CAMERAS_MAJOR = "vgio/cameras/v6."
-
 
 def _jl():
     import blobboards
@@ -48,18 +46,13 @@ def load_correspondences(run_dir, convention="opencv"):
 
 
 def image_size(run_dir):
-    """The (width, height) of the run's camera (``camera_mocap.json``, a ``vgio/cameras`` store of one camera)."""
-    d = json.load(open(os.path.join(run_dir, "camera_mocap.json")))
-    if not str(d.get("schema", "")).startswith(CAMERAS_MAJOR):
-        raise ValueError(f"{run_dir}: camera_mocap.json is {d.get('schema')!r}, not {CAMERAS_MAJOR}x (an earlier store: "
-                         "migrate it with VisualGeometryToolkitIO.vgio_migrate)")
-    c = d["cameras"][0]["image_size"]
-    return int(c["width"]), int(c["height"])
+    """The (width, height) of the run's camera (``camera_mocap.json``, a ``vgio/cameras`` store of one camera),
+    read by VisualGeometryToolkitIO (``load(BoundedCamera, …)``; an earlier store is refused there)."""
+    w, h = _jl().BlobBoards._image_size_python(os.path.abspath(run_dir))
+    return int(w), int(h)
 
 
 OPENCV_MODELS = ("default", "rational", "thin_prism")
-# OpenCV's distortion vector, by name, in its order (the names an OpenCV export states).
-OPENCV_COEFFICIENTS = ("k1", "k2", "p1", "p2", "k3", "k4", "k5", "k6", "s1", "s2", "s3", "s4", "tilt_x", "tilt_y")
 
 
 def calibrate_opencv(run_dir, model="default", fix_aspect=False, min_points=6):
@@ -114,42 +107,30 @@ def _require_planar(run_dir, frames, who):
 
 
 def write_native_calibration(out_dir, stem, K, dist, poses, image_size, provenance):
-    """Write an OpenCV calibration natively: the OpenCV export ``<stem>.json`` (``fx fy cx cy``, the
-    distortion coefficients by name, ``rms``, one ``{rvec, tvec}`` per posed image, ``tvec`` in
-    millimetres), converted by VisualGeometryToolkitIO's ``convert_opencv_calibration`` into
-    ``out_dir``: the ``<stem>_cameras.json`` store (one camera named ``stem``, in the canonical COLMAP
-    frame) and ``<stem>_poses.json`` (``target:<target> → view:<image>``). The export itself is a
-    staging file (nothing is left in ``out_dir`` when the conversion refuses).
+    """Write an OpenCV calibration natively in ``out_dir``: the ``<stem>_cameras.json`` store (one
+    camera named ``stem``, in the canonical COLMAP frame) and ``<stem>_poses.json``
+    (``target:<target> → view:<image>``). VisualGeometryToolkitIO does both halves — its
+    ``opencv_camera`` builds the camera, its one writer of the OpenCV shape,
+    ``save_opencv_calibration``, stages the export and its ``convert_opencv_calibration`` converts
+    it — so nothing here writes a camera (nothing is left in ``out_dir`` when the conversion refuses).
 
     ``K`` and ``dist`` are OpenCV's, in OpenCV's pixel frame (top-left pixel centre at (0, 0)), ``dist``
-    of 4, 5, 8, 12 or 14 entries. ``poses``: dicts with ``image``, ``target`` (one target for all) and
-    ``rvec``, ``tvec`` (millimetres). ``provenance["reprojection_error"]`` (required) is the fit's rms in
-    pixels, which the camera store records. Returns the two native paths; refuses to overwrite."""
+    of 4, 5, 8, 12 or 14 entries (IO refuses any other, and a skewed ``K``). ``poses``: dicts with
+    ``image`` (each once), ``target`` (one target for all) and ``rvec``, ``tvec`` (millimetres).
+    ``provenance["reprojection_error"]`` (required) is the fit's rms in pixels, which the camera store
+    records. Returns the two native paths; refuses to overwrite."""
     if "reprojection_error" not in provenance:
         raise ValueError("write_native_calibration: provenance states the fit's `reprojection_error` (its rms, px)")
-    w, h = int(image_size[0]), int(image_size[1])
-    v = [float(x) for x in np.asarray(dist, dtype=np.float64).ravel()]
-    if len(v) not in (4, 5, 8, 12, 14):
-        raise ValueError(f"an OpenCV distortion vector has 4, 5, 8, 12 or 14 entries; got {len(v)}")
-    if float(K[0][1]) != 0.0:
-        raise ValueError("an OpenCV export has no skew; K carries one")
     targets = sorted({p["target"] for p in poses})
     if len(targets) != 1:
         raise ValueError(f"write_native_calibration: the poses are of one target; got {targets}")
-    images = [p["image"] for p in poses]
-    if len(set(images)) != len(images):
-        raise ValueError("write_native_calibration: an image is posed twice")
-    export = {"fx": float(K[0][0]), "fy": float(K[1][1]), "cx": float(K[0][2]), "cy": float(K[1][2]),
-              **dict(zip(OPENCV_COEFFICIENTS, v)),
-              "rms": float(provenance["reprojection_error"]), "tvec_unit": "mm", "images": images,
-              "poses": [{"rvec": [float(x) for x in np.asarray(p["rvec"], dtype=np.float64).ravel()],
-                         "tvec": [float(x) for x in np.asarray(p["tvec"], dtype=np.float64).ravel()]} for p in poses]}
+    flat = lambda xs: [float(x) for x in np.asarray(xs, dtype=np.float64).ravel()]
     os.makedirs(out_dir, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        path = os.path.join(tmp, f"{stem}.json")   # the converter names its files after the export's stem
-        with open(path, "w") as f:
-            json.dump(export, f, indent=1)
-        cams, poses_path = _jl().BlobBoards._convert_opencv_python(path, images, w, h, targets[0], os.path.abspath(out_dir))
+    cams, poses_path = _jl().BlobBoards._write_opencv_python(
+        os.path.abspath(out_dir), stem, flat(K), flat(dist),
+        [x for p in poses for x in flat(p["rvec"])], [x for p in poses for x in flat(p["tvec"])],
+        [p["image"] for p in poses], float(provenance["reprojection_error"]),
+        int(image_size[0]), int(image_size[1]), targets[0])
     return str(cams), str(poses_path)
 
 

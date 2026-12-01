@@ -691,8 +691,9 @@ end
 # `vgio/rig`). The Python package hands them to third-party calibrators through
 # VisualGeometryToolkitIO's ONE export and converter — `save_correspondences` (the
 # references resolved into point arrays, the pixels moved into the calibrator's
-# frame) and `convert_opencv_calibration` (an OpenCV fit into the native camera
-# store and poses) — rather than restating them in Python. A pixel convention the
+# frame), `save_opencv_calibration` + `convert_opencv_calibration` (an OpenCV fit
+# into the native camera store and poses) and `load(BoundedCamera, …)` (a run's
+# camera) — rather than restating them in Python. A pixel convention the
 # Python side names is IO's pixel-frame name ("opencv": top-left pixel centre at
 # (0, 0), "colmap" (0.5, 0.5), "julia" (1, 1)), MATLAB's under its own name too.
 _python_pixel_frame(convention::AbstractString) = VgtkIO.pixel_frame_from_name(convention == "matlab" ? "julia" : String(convention))
@@ -706,10 +707,39 @@ function _correspondences_python(run_dir::AbstractString, convention::AbstractSt
     return String(out)
 end
 
-# An OpenCV export written by the Python side (`path`) converted to the native camera store and poses in `out`.
-function _convert_opencv_python(path::AbstractString, images, width::Integer, height::Integer, target::AbstractString, out::AbstractString)
-    r = VgtkIO.with_caller(BlobBoards) do
-        VgtkIO.convert_opencv_calibration(path; images = String.(collect(images)), image_size = (Int(width), Int(height)), target = String(target), out = String(out))
+# The (width, height) of a run's camera (`camera_mocap.json`, a `vgio/cameras` store of one
+# camera), read through IO's camera reader: the Python side never parses a camera body.
+function _image_size_python(run_dir::AbstractString)
+    e = VgtkCore.extent(VgtkIO.load(VgtkCore.BoundedCamera, joinpath(run_dir, "camera_mocap.json")))
+    return (Int(e.width), Int(e.height))
+end
+
+# An OpenCV fit made on the Python side, written natively in `out`: the camera is IO's
+# `opencv_camera` of OpenCV's `K` (row-major, 9 numbers, OpenCV's pixel frame) and `dist`;
+# each pose (`rvec`, `tvec` in millimetres, 3 numbers per image, flattened) is
+# `target → camera`. IO's one writer of the OpenCV shape (`save_opencv_calibration`)
+# stages the export, and IO's converter (`convert_opencv_calibration`) turns it into
+# `<stem>_cameras.json` + `<stem>_poses.json` — no OpenCV file is written by hand.
+function _write_opencv_python(
+        out::AbstractString, stem::AbstractString, K, dist, rvecs, tvecs, images, rms::Real,
+        width::Integer, height::Integer, target::AbstractString,
+    )
+    k, r, t, names = collect(Float64, K), collect(Float64, rvecs), collect(Float64, tvecs), String.(collect(images))
+    length(k) == 9 || throw(ArgumentError("_write_opencv_python: K is 3 × 3, row-major (9 numbers); got $(length(k))"))
+    (length(r) == length(t) == 3 * length(names)) || throw(
+        ArgumentError("_write_opencv_python: one rvec and one tvec (3 numbers each) per image; $(length(names)) images, $(length(r)) + $(length(t)) numbers")
+    )
+    camera = VgtkIO.opencv_camera(permutedims(reshape(k, 3, 3)), collect(Float64, dist))
+    pose(i) = VgtkCore.EuclideanMap(
+        Rotations.RotMatrix{3, Float64}(Rotations.RotationVec(r[3i - 2], r[3i - 1], r[3i])),
+        SVector{3, Float64}(t[3i - 2], t[3i - 1], t[3i]) .* VgtkCore.mm,
+    )
+    res = mktempdir() do tmp
+        path = joinpath(tmp, "$(stem).json")   # the converter names its files after the export's stem
+        VgtkIO.with_caller(BlobBoards) do
+            VgtkIO.save_opencv_calibration(path, camera, [pose(i) for i in eachindex(names)]; rms, to_unit = VgtkCore.mm, images = names)
+            VgtkIO.convert_opencv_calibration(path; images = names, image_size = (Int(width), Int(height)), target = String(target), out = String(out))
+        end
     end
-    return (String(r.cameras), String(r.poses))
+    return (String(res.cameras), String(res.poses))
 end

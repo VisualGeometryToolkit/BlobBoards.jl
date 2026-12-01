@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- One owner of the camera body (owner directive 2026-12-01: no camera IO outside VisualGeometryToolkitIO). The Python
+  package's `blobboards.correspondences` no longer reads or writes a camera itself:
+  - `image_size(run_dir)` reads `camera_mocap.json` through IO's `load(BoundedCamera, …)` and Core's `extent` (Julia,
+    `BlobBoards._image_size_python`), where it parsed the store's `cameras[0].image_size` in Python; an earlier store is
+    refused by IO (the module's own `CAMERAS_MAJOR` check is gone).
+  - `write_native_calibration` hands OpenCV's `K`, `dist` and poses to Julia (`BlobBoards._write_opencv_python`): IO's
+    `opencv_camera` builds the camera, IO's one writer of the OpenCV shape, `save_opencv_calibration`, stages the export
+    (it was hand-written in Python, a second writer of `fx fy cx cy k1…`; `OPENCV_COEFFICIENTS` is gone) and
+    `convert_opencv_calibration` converts it, as before. The staged export now declares `unit = "mm"` (was
+    `tvec_unit`); the native files are unchanged. A wrong-length `dist` or a skewed `K` is refused by IO.
+- `dev/convert_legacy_cameras.jl` is deleted: a one-off (2026-08/09) port of the legacy `camera_matrix` /
+  `distortion_coefficients` camera files of old dataset copies, and a second reader of the shape
+  `bmvc2026/src/cameras.jl` `upstream_camera` reads for the cameras of record — which is now its only reader. (It is
+  in git history, 3c0ffa3, should an unconverted copy turn up.)
+
 ## 0.8.0 (2026-12-01)
 
 A breaking release on VisualGeometryToolkitCore 0.14 (`[compat]` VisualGeometryToolkitCore `"0.14"`,
