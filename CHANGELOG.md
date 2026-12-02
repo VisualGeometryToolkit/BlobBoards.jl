@@ -31,6 +31,27 @@ Julia, as the module's other functions already did.
   construction of a config from its table; a missing or refused value is an `ArgumentError` naming the section), where
   a copy of that construction stood.
 
+- On VisualGeometryToolkitCore 0.14.1 and VisualGeometryToolkitIO 0.12.1 (`[compat]` floors `"0.14.1"` / `"0.12.1"` in
+  every member that declares them), each the one owner of a concept this package restated:
+  - `RulerTick` subtypes Core's `ParametricFieldVector{2, T}`, the stack's one `StaticArrays.similar_type` for a
+    FieldVector whose one parameter is its eltype; its own `similar_type` method pair is deleted. A `RulerTick` stays a
+    `RulerTick` under an eltype change as before (bit for bit: no board identity or byte pin moves).
+  - The identity pins compare the hero board's re-save with its tracked v5 file through IO's `same_record` (the
+    envelope aside, a number by value, a `Bool` strictly); the suite's own `_same_record` recursion is deleted.
+
+### Duplication findings accepted as not the same concept (owner decision, 2026-12-02)
+
+The upstream duplication gate (VisualGeometryToolkitCore's `check_duplication`, token similarity) reports three pairs
+that are not one concept. The code is left as it is; the owner accepted them as false positives:
+
+- `src/authoring/pdf.jl` `_xml_text` ⇔ IO's test helper `as_v4_rig`: both are one `replace` call, but one escapes XML
+  text for the PDF's XMP metadata and the other rewrites a test fixture's JSON keys to an old schema.
+- `src/board_output.jl` `_recorded_density` ⇔ IO's `colmap_model`: the same `x === nothing ? nothing : f(x)` shape,
+  but one writes a raster output's density as a file number and the other names a lens's COLMAP camera model.
+- `src/training.jl` `_augmentation_homography` ⇔ Core's `_refine_strategy`: both are fallback methods that throw an
+  `ArgumentError`, but one refuses a non-homography detection model for the perspective augmentation and the other
+  refuses an optimization strategy a LevenbergMarquardt refine cannot run.
+
 ### Fixed
 
 - `python/tests`' GPU parity test (`test_find_boards_matches_julia_gpu`, skipped without a GPU) read Julia's

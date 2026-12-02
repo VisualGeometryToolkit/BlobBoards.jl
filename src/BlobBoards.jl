@@ -68,7 +68,7 @@ using Scratch: @get_scratch!   # regenerated board-render cache (io.jl)
 using Base: ImmutableDict
 
 # Data structures and arrays
-using StaticArrays: StaticArrays, @SMatrix, FieldVector, SMatrix, SVector
+using StaticArrays: StaticArrays, @SMatrix, SMatrix, SVector
 using StructArrays: StructArrays, StructArray
 
 # Geometry and spatial indexing
@@ -96,6 +96,7 @@ using VisualGeometryToolkitCore:
     PlanarTarget                  # a board as a target model (board_target, pipeline.jl)
 
 using VisualGeometryToolkitCore: Size2, parse_unit, strip_or_bare, unit_string, base_quantity
+using VisualGeometryToolkitCore: ParametricFieldVector   # RulerTick keeps its type under an eltype change (Core's one similar_type)
 using VisualGeometryToolkitCore: require_extension   # the stack's one package-extension check (extensions.jl)
 
 # Image processing and visualization

@@ -60,12 +60,13 @@ end
 """
     RulerTick{T}
 
-Tick specification for a printed ruler.
+Tick specification for a printed ruler: a `ParametricFieldVector` (VisualGeometryToolkitCore's), so an operation that
+changes its element type (`ustrip.(mm, rt)`, `rt .* 2.5`) is a `RulerTick` too.
 Fields
 - `spacing::T`: center-to-center distance between ticks
 - `width::T`: the tick's full drawn length across the frame band (physical)
 """
-struct RulerTick{T} <: FieldVector{2, T}
+struct RulerTick{T} <: ParametricFieldVector{2, T}
     spacing::T
     width::T
 end
@@ -77,10 +78,6 @@ _object_keys(::RulerTick) = (:spacing, :width)
 
 JSON.lift(::VgtkIO.VgioStyle, ::Type{<:RulerTick}, x::VgtkIO.Record) =
     RulerTick(_file_quantity(x.spacing, :length), _file_quantity(x.width, :length))
-
-# Preserve RulerTick type under broadcasting operations
-StaticArrays.similar_type(::Type{RulerTick{T}}, ::Type{T2}, s::StaticArrays.Size{(2,)}) where {T, T2} = RulerTick{T2}
-StaticArrays.similar_type(::Type{RulerTick{T}}, ::Type{T2}) where {T, T2} = RulerTick{T2}
 
 # Arithmetic operations for RulerTick (explicitly specialize to Numbers to avoid ambiguity)
 Base.:*(rt::RulerTick, scalar::Number) = RulerTick(rt.spacing * scalar, rt.width * scalar)

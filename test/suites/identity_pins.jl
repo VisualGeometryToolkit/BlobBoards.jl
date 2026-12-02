@@ -31,19 +31,6 @@ _sha(bytes) = bytes2hex(sha256(bytes))
 # what a byte pin holds.
 _pinned(bytes) = replace(String(copy(bytes)), r"\n    \"generator\": \{.*?\n    \},"s => "")
 
-# Two parsed records are the same record: the same keys (the schema aside), every
-# number equal as a number (`3` and `3.0`: a v5 file printed an integral float as
-# an integer), every other value equal.
-# The envelope (`schema`, and IO 0.10's `generator`, `units`, `conventions`) aside: the units are compared by
-# the caller (an earlier record declared them in the retired layout).
-const _ENVELOPE = ["schema", "generator", "units", "conventions"]
-_same_record(a::AbstractDict, b::AbstractDict) =
-    setdiff(Set(String.(keys(a))), _ENVELOPE) == setdiff(Set(String.(keys(b))), _ENVELOPE) &&
-    all(k -> String(k) in _ENVELOPE || _same_record(a[k], b[String(k)]), keys(a))
-_same_record(a::AbstractVector, b::AbstractVector) = length(a) == length(b) && all(_same_record(x, y) for (x, y) in zip(a, b))
-_same_record(a::Real, b::Real) = (a isa Bool || b isa Bool) ? a === b : a == b
-_same_record(a, b) = isequal(a, b)
-
 const _FIXTURES = joinpath(@__DIR__, "..", "fixtures", "v3_render")
 
 # The pattern bundle of serialization.jl's golden config, as `save_json` writes
@@ -198,7 +185,9 @@ const PINNED_PATTERN_V3_JSON = """
             BlobBoards.save_json(joinpath(dir, "hero.json"), bundle; config_hash = stored, render = BlobBoards._render_record(BlobBoards.Pdf(), false))
             new, old = JSON.parse(read(joinpath(dir, "hero.json"), String)), JSON.parse(read(hero, String))
             @test new.schema == "blobboards/board/v7.0" && old.schema == "blobboards/board/v5"
-            @test _same_record(new, old) && new.units == JSON.parse(JSON.json(VgtkIO.migrate_units(old.units)))
+            # (the same record, its envelope aside: a v5 file printed an integral float as an integer, so a number is
+            # compared by value, a Bool strictly; the units are compared here, the v5 file's in the retired layout)
+            @test VgtkIO.same_record(new, old) && new.units == JSON.parse(JSON.json(VgtkIO.migrate_units(old.units)))
             # its migration is byte for byte the fresh write of the board it holds, under the render record it
             # records (`_render_record(Pdf(), false)`: a PDF, no id label)
             @test VgtkIO.vgio_migrate(hero; out = joinpath(dir, "migrated.json")).to == "blobboards/board/v7.0"
