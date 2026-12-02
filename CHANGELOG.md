@@ -27,6 +27,10 @@ Julia, as the module's other functions already did.
   `bmvc2026/src/cameras.jl` `upstream_camera` reads for the cameras of record — which is now its only reader. (It is
   in git history, 3c0ffa3, should an unconverted copy turn up.)
 
+- The `[find_boards.track]` table is built by VisualGeometryToolkitCore's `construct_from_table` (the stack's one
+  construction of a config from its table; a missing or refused value is an `ArgumentError` naming the section), where
+  a copy of that construction stood.
+
 ### Fixed
 
 - `python/tests`' GPU parity test (`test_find_boards_matches_julia_gpu`, skipped without a GPU) read Julia's

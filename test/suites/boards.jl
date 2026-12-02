@@ -1,6 +1,5 @@
-# The one print file / sidecar a board directory holds
-onlypdf(d) = only(filter(endswith(".pdf"), readdir(d; join = true)))
-onlyjson(d) = only(filter(endswith(".json"), readdir(d; join = true)))
+# The one print file (".pdf") or sidecar (".json") a board directory holds
+onlyfile(d, ext) = only(filter(endswith(ext), readdir(d; join = true)))
 
 # 8-bit levels of an image
 levels(a) = Int16[reinterpret(x.val) for x in a]
@@ -102,11 +101,11 @@ end
             # a sidecar written before still carries an (empty) `saddle_points`: it loads
             mktempdir() do dir
                 blob_board("A5"; blob_sizes = (4.0mm, 0.2short_side), seed = 0x1234, dir)
-                obj = JSON.parse(read(onlyjson(dir), String); dicttype = Dict{String, Any})
+                obj = JSON.parse(read(onlyfile(dir, ".json"), String); dicttype = Dict{String, Any})
                 @test !haskey(obj, "saddle_points")              # no longer written
                 obj["saddle_points"] = []
                 back = JSON.lift(BlobBoards._FILE_STYLE, BlobBoards.BoardBundle, JSON.parse(JSON.json(obj)))
-                @test back.blobs == JSON.lift(BlobBoards._FILE_STYLE, BlobBoards.BoardBundle, JSON.parse(read(onlyjson(dir), String))).blobs
+                @test back.blobs == JSON.lift(BlobBoards._FILE_STYLE, BlobBoards.BoardBundle, JSON.parse(read(onlyfile(dir, ".json"), String))).blobs
             end
         end
 
@@ -248,7 +247,7 @@ end
             mktempdir() do dir
                 # full bleed: the band starts at the page's top edge
                 blob_board("A5"; blob_sizes = (9.0mm, 0.2short_side), seed = 0x1234, ruler_width = 20mm, board_size = BlobBoards.PRINT_SIZES["A5"], dir, kw...)
-                img = BlobBoards.rasterize_pdf(onlypdf(dir), 300)
+                img = BlobBoards.rasterize_pdf(onlyfile(dir, ".pdf"), 300)
                 c = round(Int, 20 / 25.4 * 300)                          # the band, in px
                 north = img[1:c, (c + 1):(size(img, 2) - c)]
                 counts = vec(sum(x -> Float64(x) < 0.5, north; dims = 1))
@@ -432,7 +431,7 @@ end
             @test !isdir(joinpath(root, "low"))                # refused before placement
             @test_throws ArgumentError BlobBoards.render_board(a; output = Tiff(100dpi), dir = joinpath(root, "low"))
             # one board, whatever it is written as
-            ids = [JSON.parse(read(onlyjson(joinpath(root, k)), String)).hashes.config for k in ("pdf", "ok")]
+            ids = [JSON.parse(read(onlyfile(joinpath(root, k), ".json"), String)).hashes.config for k in ("pdf", "ok")]
             @test all(==(hash_config(a.preamble)), ids)
         end
         # a side beyond 9999.99 pt (3.53 m) cannot keep 0.01 pt in the print master
@@ -596,7 +595,7 @@ pdf_boxes(s::AbstractString) = Dict(
             "A5"; board_size = BlobBoards.Size2(width = 80mm, height = 80mm), corner_size = 0mm, ruler_width = 0mm,
             blob_sizes = (1mm, 6mm), seed = 0x77, dir
         )
-        s = String(read(onlypdf(dir)))
+        s = String(read(onlyfile(dir, ".pdf")))
         @test startswith(s, "%PDF-1.6")
         @test occursin("/OutputIntents", s) && occursin("/GTS_PDFX", s)
         @test occursin("<pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion>", s)
@@ -620,10 +619,10 @@ pdf_boxes(s::AbstractString) = Dict(
         # the one standard: a board recorded under another (X-3, X-1a, a plain PDF:
         # they went with Ghostscript, 2026-10) is rebuilt as PDF/X-4, which is
         # not recorded (`pdf_standard`, written until 2026-10-14, is not read)
-        obj = JSON.parse(read(onlyjson(dir), String); dicttype = Dict{String, Any})
+        obj = JSON.parse(read(onlyfile(dir, ".json"), String); dicttype = Dict{String, Any})
         obj["render"]["pdf_standard"] = "x3"
         BlobBoards.rebuild_board(JSON.json(obj); dir = joinpath(root, "re"))
-        @test !haskey(JSON.parse(read(onlyjson(joinpath(root, "re")), String)).render, :pdf_standard)
+        @test !haskey(JSON.parse(read(onlyfile(joinpath(root, "re"), ".json"), String)).render, :pdf_standard)
     end
 end
 
@@ -638,17 +637,17 @@ end
         plain = blob_board("A5"; kw..., dir = joinpath(root, "plain"))
         bled = blob_board("A5"; kw..., output = Pdf(bleed = 2mm), dir = joinpath(root, "bleed"))
         @test bled.blobs == plain.blobs
-        @test basename(onlypdf(joinpath(root, "bleed"))) == basename(onlypdf(joinpath(root, "plain")))   # one uid
+        @test basename(onlyfile(joinpath(root, "bleed"), ".pdf")) == basename(onlyfile(joinpath(root, "plain"), ".pdf"))   # one uid
         pt(x) = x / 25.4 * 72
-        boxes = pdf_boxes(String(read(onlypdf(joinpath(root, "bleed")))))
+        boxes = pdf_boxes(String(read(onlyfile(joinpath(root, "bleed"), ".pdf"))))
         @test isapprox(only(boxes["MediaBox"]), [0, 0, pt(152), pt(214)]; atol = 0.02)
         @test only(boxes["BleedBox"]) == only(boxes["MediaBox"])
         @test isapprox(only(boxes["TrimBox"]), [pt(2), pt(2), pt(150), pt(212)]; atol = 0.02)
-        rec = JSON.parse(read(onlyjson(joinpath(root, "bleed")), String)).render
+        rec = JSON.parse(read(onlyfile(joinpath(root, "bleed"), ".json"), String)).render
         @test rec.bleed == 2                                       # a number, in the file's declared unit (mm)
         # the rebuild prints what was printed: the same boxes
-        BlobBoards.rebuild_board(onlyjson(joinpath(root, "bleed")); dir = joinpath(root, "re"))
-        @test pdf_boxes(String(read(onlypdf(joinpath(root, "re"))))) == boxes
+        BlobBoards.rebuild_board(onlyfile(joinpath(root, "bleed"), ".json"); dir = joinpath(root, "re"))
+        @test pdf_boxes(String(read(onlyfile(joinpath(root, "re"), ".pdf")))) == boxes
         # a raster is the sheet without bleed (it has no page boxes)
         @test BlobBoards._recorded_bleed(Png(300dpi)) === nothing
         @test_throws ArgumentError Pdf(bleed = -1mm)
@@ -682,7 +681,7 @@ end
     hex(text) = join(AE._glyph_code(font, ch) for ch in text)
     mktempdir() do root
         b = blob_board("A5"; blob_sizes = (12.0mm, 0.2short_side), seed = 0x91, dir = joinpath(root, "framed"))
-        pdf = onlypdf(joinpath(root, "framed"))
+        pdf = onlyfile(joinpath(root, "framed"), ".pdf")
         s = String(read(pdf))
         content = page_content(pdf)
         h = hash_config(b.preamble)
@@ -703,7 +702,7 @@ end
         @test AE._line_width(font, "ab") ≈ (AE._glyph_width(font, 'a') + AE._glyph_width(font, 'b')) / 1000
 
         blob_board("A5"; blob_sizes = (12.0mm, 0.2short_side), seed = 0x91, dir = joinpath(root, "bare"), corner_size = 0mm, ruler_width = 0mm, id_label = false)
-        @test !occursin("/Font", String(read(onlypdf(joinpath(root, "bare")))))
+        @test !occursin("/Font", String(read(onlyfile(joinpath(root, "bare"), ".pdf"))))
     end
     @test_throws ArgumentError AE._glyph_code(font, '\U1F600')       # no glyph: refused, not a missing-glyph box
 end
@@ -800,8 +799,8 @@ end
     )
     mktempdir() do root
         mk(joinpath(root, "on")); mk(joinpath(root, "off"); id_label = false)
-        jon = JSON.parse(read(onlyjson(joinpath(root, "on")), String))
-        joff = JSON.parse(read(onlyjson(joinpath(root, "off")), String))
+        jon = JSON.parse(read(onlyfile(joinpath(root, "on"), ".json"), String))
+        joff = JSON.parse(read(onlyfile(joinpath(root, "off"), ".json"), String))
         @test jon.render.format == "pdf" && !haskey(jon.render, :pdf_standard) && jon.render.id_label === true
         @test jon.render.icc_profile == "linear"
         @test joff.render.id_label === false
@@ -809,13 +808,13 @@ end
         @test JSON.json(jon.preamble) == JSON.json(joff.preamble)
 
         # rebuild_board reproduces the sheet as recorded; a keyword overrides it
-        str_on, str_off = read(onlyjson(joinpath(root, "on")), String), read(onlyjson(joinpath(root, "off")), String)
+        str_on, str_off = read(onlyfile(joinpath(root, "on"), ".json"), String), read(onlyfile(joinpath(root, "off"), ".json"), String)
         BlobBoards.rebuild_board(str_on; dir = joinpath(root, "re_on"))
         BlobBoards.rebuild_board(str_off; dir = joinpath(root, "re_off"))
         BlobBoards.rebuild_board(str_on; dir = joinpath(root, "re_override"), id_label = false)
-        @test labelled(onlypdf(joinpath(root, "re_on")))
-        @test !labelled(onlypdf(joinpath(root, "re_off")))
-        @test !labelled(onlypdf(joinpath(root, "re_override")))
+        @test labelled(onlyfile(joinpath(root, "re_on"), ".pdf"))
+        @test !labelled(onlyfile(joinpath(root, "re_off"), ".pdf"))
+        @test !labelled(onlyfile(joinpath(root, "re_override"), ".pdf"))
 
         # a PDF has no density, and records none; a raster records its own
         @test jon.render.density === nothing && !haskey(jon.render, :print_density)
@@ -823,21 +822,21 @@ end
             (format = "pdf", icc_profile = nothing, id_label = true, shading_function = :calculator, density = nothing, bleed = 0mm)
         @test BlobBoards._recorded_output(BlobBoards._render_options(jon)) == Pdf()
         mk(joinpath(root, "png"); output = Png(300dpi))
-        jpng = JSON.parse(read(onlyjson(joinpath(root, "png")), String))
+        jpng = JSON.parse(read(onlyfile(joinpath(root, "png"), ".json"), String))
         @test jpng.render.format == "png" && jpng.render.density == 300      # dpi, as the units block declares
         @test !haskey(jpng.render, :pdf_standard) && jpng.render.icc_profile === nothing
         @test BlobBoards._recorded_output(BlobBoards._render_options(jpng)) == Png(300dpi)
         @test jpng.hashes.config == jon.hashes.config                 # the output is not the board
         # rebuilt as recorded: a PNG at its density; an output named instead overrides
-        BlobBoards.rebuild_board(read(onlyjson(joinpath(root, "png")), String); dir = joinpath(root, "re_png"))
-        @test only(filter(endswith(".png"), readdir(joinpath(root, "re_png")))) == basename(onlyjson(joinpath(root, "png")))[1:(end - 5)] * ".png"
-        BlobBoards.rebuild_board(read(onlyjson(joinpath(root, "png")), String); dir = joinpath(root, "re_png_pdf"), output = Pdf())
-        @test isfile(onlypdf(joinpath(root, "re_png_pdf")))
+        BlobBoards.rebuild_board(read(onlyfile(joinpath(root, "png"), ".json"), String); dir = joinpath(root, "re_png"))
+        @test only(filter(endswith(".png"), readdir(joinpath(root, "re_png")))) == basename(onlyfile(joinpath(root, "png"), ".json"))[1:(end - 5)] * ".png"
+        BlobBoards.rebuild_board(read(onlyfile(joinpath(root, "png"), ".json"), String); dir = joinpath(root, "re_png_pdf"), output = Pdf())
+        @test isfile(onlyfile(joinpath(root, "re_png_pdf"), ".pdf"))
 
         # a record written before 2026-10-14 names a raster's density `print_density`,
         # and carries one for a PDF too (the density the board was "made for"): read
         # for the raster, nothing to the PDF
-        old = JSON.parse(read(onlyjson(joinpath(root, "png")), String); dicttype = Dict{String, Any})
+        old = JSON.parse(read(onlyfile(joinpath(root, "png"), ".json"), String); dicttype = Dict{String, Any})
         old["render"]["print_density"] = pop!(old["render"], "density")
         @test BlobBoards._render_options(JSON.parse(JSON.json(old))).density == 300dpi
         oldpdf = JSON.parse(str_on; dicttype = Dict{String, Any})
@@ -853,14 +852,14 @@ end
         @test BlobBoards._render_options(JSON.parse(JSON.json(legacy))) ==
             (format = "pdf", icc_profile = nothing, id_label = false, shading_function = :calculator, density = nothing, bleed = nothing)
         BlobBoards.rebuild_board(JSON.json(legacy); dir = joinpath(root, "re_legacy"))
-        @test !labelled(onlypdf(joinpath(root, "re_legacy")))
+        @test !labelled(onlyfile(joinpath(root, "re_legacy"), ".pdf"))
 
         # the gallery's regeneration path (a JSON with no render beside it) honours the label too
         bare = joinpath(root, "bare"); mkpath(bare)
-        cp(onlyjson(joinpath(root, "on")), joinpath(bare, basename(onlyjson(joinpath(root, "on")))))
+        cp(onlyfile(joinpath(root, "on"), ".json"), joinpath(bare, basename(onlyfile(joinpath(root, "on"), ".json"))))
         cache = BlobBoards._render_cache_dir(String(jon.hashes.config), true)
         isdir(cache) && rm(cache; recursive = true)
-        _, img_path, _ = BlobBoards.load_bundle(onlyjson(bare))
+        _, img_path, _ = BlobBoards.load_bundle(onlyfile(bare, ".json"))
         @test labelled(img_path)
         rm(cache; recursive = true)
     end
@@ -951,11 +950,11 @@ end
     # records nothing rebuilds as :calculator. Every raster of a board is the PDF
     # converted, and it agrees with the profile sampled exactly (`render_pattern`)
     # to one 8-bit level.
-    recorded(d) = JSON.parse(read(onlyjson(d), String)).render.shading_function
-    rendered(d, res) = Int16.(reinterpret(UInt8, BlobBoards.rasterize_pdf(onlypdf(d), res)))
+    recorded(d) = JSON.parse(read(onlyfile(d, ".json"), String)).render.shading_function
+    rendered(d, res) = Int16.(reinterpret(UInt8, BlobBoards.rasterize_pdf(onlyfile(d, ".pdf"), res)))
     # the converted pattern against the exact sampler, max |difference| in 8-bit levels
     sheet_vs_sampler(d) = vs_sampler(
-        BlobBoards.rasterize_pdf(onlypdf(d), 300), first(BlobBoards._parse_bundle(onlyjson(d))), 300
+        BlobBoards.rasterize_pdf(onlyfile(d, ".pdf"), 300), first(BlobBoards._parse_bundle(onlyfile(d, ".json"))), 300
     )
     mk(dir; kw...) = blob_board(
         "A5"; blob_sizes = (1.6mm, 0.2short_side), seed = 0x42, dir, id_label = false, kw...
@@ -966,7 +965,7 @@ end
         mk(d("sampled"); output = Pdf(shading_function = :sampled))
         @test recorded(d("calculator")) == "calculator" && recorded(d("sampled")) == "sampled"
         # what each file carries (the dictionaries are plain text)
-        sv, ss = (String(read(onlypdf(d(n)))) for n in ("calculator", "sampled"))
+        sv, ss = (String(read(onlyfile(d(n), ".pdf"))) for n in ("calculator", "sampled"))
         @test occursin("/ShadingType 3", sv) && occursin("/FunctionType 4", sv)
         @test occursin("/ShadingType 3", ss) && occursin("/FunctionType 0", ss)
         # the removed raster engine is refused, saying why
@@ -987,7 +986,7 @@ end
         for enc in (:calculator, :sampled)
             dir = d("x4_$(enc)")
             blob_board("A5"; blob_sizes = (4mm, 0.2short_side), seed = 0x43, dir, output = Pdf(shading_function = enc))
-            f = String(read(onlypdf(dir)))
+            f = String(read(onlyfile(dir, ".pdf")))
             @test occursin(enc === :calculator ? "/FunctionType 4" : "/FunctionType 0", f)
             @test recorded(dir) == string(enc)
             # strict object syntax: an EOL before every `endobj` and `endstream`
@@ -1003,7 +1002,7 @@ end
             for name in ("x4_calculator", "x4_sampled", "calculator", "light")
                 report = read(
                     pipeline(`flatpak run --filesystem=$(d(name)):ro --command=verapdf org.verapdf.veraPDF
-                        --flavour 2b --format xml $(onlypdf(d(name)))`; stderr = devnull), String
+                        --flavour 2b --format xml $(onlyfile(d(name), ".pdf"))`; stderr = devnull), String
                 )
                 @test occursin("isCompliant=\"true\"", report)
             end
@@ -1013,7 +1012,7 @@ end
 
         # reconstruction: as recorded; an output named instead overrides and is what is recorded
         rv = rendered(d("calculator"), 300)
-        json_v = read(onlyjson(d("calculator")), String)
+        json_v = read(onlyfile(d("calculator"), ".json"), String)
         BlobBoards.rebuild_board(json_v; dir = d("re_vector"))
         @test recorded(d("re_vector")) == "calculator" && rendered(d("re_vector"), 300) == rv
         BlobBoards.rebuild_board(json_v; dir = d("re_override"), output = Pdf(shading_function = :sampled))
@@ -1036,7 +1035,7 @@ end
         # and a record without one reads as the calculator function
         blob_board("A5"; blob_sizes = (4mm, 0.2short_side), seed = 0x44, dir = d("tiff"), output = Tiff(100dpi))
         @test recorded(d("tiff")) === nothing
-        @test BlobBoards._render_options(JSON.parse(read(onlyjson(d("tiff")), String))).shading_function === :calculator
+        @test BlobBoards._render_options(JSON.parse(read(onlyfile(d("tiff"), ".json"), String))).shading_function === :calculator
     end
 end
 
@@ -1049,41 +1048,41 @@ end
         icc = joinpath(root, "my-grey.icc")
         cp(joinpath(pkgdir(BlobBoards), "assets", "Gray-linear-v2-prtr.icc"), icc)
         blob_board("A5"; kw..., dir = d("icc_pdf"), output = Pdf(icc_profile = icc))
-        s = String(read(onlypdf(d("icc_pdf"))))
+        s = String(read(onlyfile(d("icc_pdf"), ".pdf")))
         @test occursin("/OutputCondition (my-grey)", s) && count("/DestOutputProfile", s) == 2
         # recorded with its bytes, not its path: the rebuild needs the original file no more
-        rec = JSON.parse(read(onlyjson(d("icc_pdf")), String)).render.icc_profile
+        rec = JSON.parse(read(onlyfile(d("icc_pdf"), ".json"), String)).render.icc_profile
         @test rec.name == "my-grey.icc" && rec.sha256 == sha256_hex(read(icc))
         blob_board("A5"; kw..., dir = d("icc_tiff"), output = Tiff(100dpi; icc_profile = icc))
         icc_bytes = read(icc)
         rm(icc)
-        BlobBoards.rebuild_board(read(onlyjson(d("icc_pdf")), String); dir = d("icc_re"))            # rebuilt with the recorded profile
-        @test occursin("/OutputCondition (my-grey)", String(read(onlypdf(d("icc_re")))))
+        BlobBoards.rebuild_board(read(onlyfile(d("icc_pdf"), ".json"), String); dir = d("icc_re"))            # rebuilt with the recorded profile
+        @test occursin("/OutputCondition (my-grey)", String(read(onlyfile(d("icc_re"), ".pdf"))))
         @test findfirst(icc_bytes, read(only(filter(endswith(".tiff"), readdir(d("icc_tiff"); join = true))))) !== nothing   # the profile embedded
         # a light board with the sampled function: the table is inverted, and the sheet agrees with the sampler
         b = blob_board("A5"; kw..., blob_sizes = (1.6mm, 0.2short_side), polarity = :light, id_label = false,
             dir = d("light_sampled"), output = Pdf(shading_function = :sampled))
-        @test vs_sampler(BlobBoards.rasterize_pdf(onlypdf(d("light_sampled")), 300), b, 300) <= 1
+        @test vs_sampler(BlobBoards.rasterize_pdf(onlyfile(d("light_sampled"), ".pdf"), 300), b, 300) <= 1
         # the width/height form writes; a board without its ruler keeps its uid characters and its label
         blob_board(148mm, 210mm; kw..., ruler_width = 0mm, dir = d("wh"))
-        c = page_content(onlypdf(d("wh")))
+        c = page_content(onlyfile(d("wh"), ".pdf"))
         @test count("2 Tr", c) == 3 && count("0 Tr", c) == 1 && !occursin(" l\nS", c)   # three uid characters, the label, no ticks
-        @test JSON.parse(read(onlyjson(d("wh")), String)).render.id_label === true
+        @test JSON.parse(read(onlyfile(d("wh"), ".json"), String)).render.id_label === true
         # a v4 PNG is read back linear, as written: the pixels its PDF converts to (a PNG reader's
         # default applies a display gamma to a linear file)
         bp = blob_board("A5"; kw..., dir = d("png"), output = Png(100dpi))
         blob_board("A5"; kw..., dir = d("pdf"))
         png = only(filter(endswith(".png"), readdir(d("png"); join = true)))
         img = BlobBoards._load_image(png, bp)
-        ref = BlobBoards.rasterize_pdf(onlypdf(d("pdf")), 100)
+        ref = BlobBoards.rasterize_pdf(onlyfile(d("pdf"), ".pdf"), 100)
         @test img == ref[axes(img)...]
-        @test load_board(onlyjson(d("png"))).image_path == png
+        @test load_board(onlyfile(d("png"), ".json")).image_path == png
         # a v3 board as a TIFF, at its own density
         v3, _, h3 = BlobBoards.load_bundle(joinpath(@__DIR__, "..", "fixtures", "v3_render", "odd300.json"))
         BlobBoards.render_board(v3; output = Tiff(300dpi), dir = d("v3_tiff"), config_hash = h3)
         @test size(_read_board_tiff(d("v3_tiff"))) == (909, 1192)
         # the preamble and JSON forms take the output group only, and say where a retired keyword went
-        for f in (kws -> blob_board(bp.preamble; kws...), kws -> BlobBoards.rebuild_board(read(onlyjson(d("pdf")), String); kws...))
+        for f in (kws -> blob_board(bp.preamble; kws...), kws -> BlobBoards.rebuild_board(read(onlyfile(d("pdf"), ".json"), String); kws...))
             err = try; f((; dir = d("x"), format = "png")); nothing; catch e; e; end
             @test err isa ArgumentError && occursin("output", err.msg)
             @test_throws ArgumentError f((; dir = d("x"), frame_style = :none))
@@ -1107,9 +1106,9 @@ end
             c = BlobBoards.BoardLayout(b.preamble.board_config).canvas_size
             w, h = Int.(ustrip.(px, (c.width, c.height)))
             @test (hundredths(w), hundredths(h)) == mb
-            m = match(r"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", String(read(onlypdf(dir))))
+            m = match(r"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]", String(read(onlyfile(dir, ".pdf"))))
             @test (on_grid(m[1]), on_grid(m[2])) == mb
-            @test size(BlobBoards.rasterize_pdf(onlypdf(dir), 300)) == ceil.(Int, (h, w) .* (300 / 7200) .- 1e-6)
+            @test size(BlobBoards.rasterize_pdf(onlyfile(dir, ".pdf"), 300)) == ceil.(Int, (h, w) .* (300 / 7200) .- 1e-6)
         end
     end
 end
@@ -1130,11 +1129,11 @@ end
         T = BlobBoards.CoordinateTransformations.Translation(bc, :pattern, :canvas).translation
         @test Tuple(T) == (left / 100, top / 100)          # the pattern is the board: at the margins
         for d in (300, 600, 1200)
-            @test vs_sampler(BlobBoards.rasterize_pdf(onlypdf(dir), d), b, d) <= 1
+            @test vs_sampler(BlobBoards.rasterize_pdf(onlyfile(dir, ".pdf"), d), b, d) <= 1
         end
         # the world frame: centred on the page the print master holds
         x0, y0 = T
-        mb = parse.(Float64, split(match(r"/MediaBox\s*\[([^\]]*)\]", String(read(onlypdf(dir)))).captures[1]))
+        mb = parse.(Float64, split(match(r"/MediaBox\s*\[([^\]]*)\]", String(read(onlyfile(dir, ".pdf")))).captures[1]))
         mmpt = 25.4 / 72
         for (d, wd) in zip(b.blobs, blobs(b, :world))
             c = ustrip.(px, d.center)
@@ -1153,7 +1152,7 @@ end
     for padding in (0mm, 2mm)
         mktempdir() do dir
             b = blob_board("A5"; blob_sizes = (12.0mm, 0.2short_side), seed = 0x61, dir, corner_size = 25mm, frame_padding = padding, id_label = false)
-            pdf = onlypdf(dir)
+            pdf = onlyfile(dir, ".pdf")
             @test !occursin(r"/Subtype\s*/Image", String(read(pdf)))
             bc = b.preamble.board_config
             sizes = BlobBoards.BoardLayout(bc)
@@ -1186,7 +1185,7 @@ end
         )
         mktempdir() do dir
             b = blob_board(paper; dir, id_label = false, kw...)
-            n, nmats, exact, radius = print_master_blobs(b, onlypdf(dir))
+            n, nmats, exact, radius = print_master_blobs(b, onlyfile(dir, ".pdf"))
             @test n == nmats == exact
             @test radius <= 1e-9
         end
@@ -1209,11 +1208,11 @@ end
     # the default A4 board's ink stays ≥ 6 mm inside the page, the id label drawn
     mktempdir() do dir
         blob_board("A4"; blob_sizes = (12.0mm, 0.2short_side), seed = 2, dir)
-        dark = Float64.(BlobBoards.rasterize_pdf(onlypdf(dir), 300)) .< 0.5
+        dark = Float64.(BlobBoards.rasterize_pdf(onlyfile(dir, ".pdf"), 300)) .< 0.5
         rows, cols = findall(vec(any(dark; dims = 2))), findall(vec(any(dark; dims = 1)))
         inset = (rows[1] - 1, size(dark, 1) - rows[end], cols[1] - 1, size(dark, 2) - cols[end]) .* (25.4 / 300)
         @test minimum(inset) > 6
-        @test JSON.parse(read(onlyjson(dir), String)).render.id_label === true
+        @test JSON.parse(read(onlyfile(dir, ".json"), String)).render.id_label === true
     end
 end
 
@@ -1376,7 +1375,7 @@ end
 @testset "load_board: a v4 board's pixels, at its own raster density or the caller's (CPU)" begin
     mktempdir() do dir
         blob_board("A5"; blob_sizes = (12mm, 0.2short_side), seed = 5, dir)
-        json = onlyjson(dir)
+        json = onlyfile(dir, ".json")
         # a PDF beside the JSON has no density: converted at the caller's …
         lb = load_board(json; density = 300dpi)
         @test ustrip(dpi, lb.density) ≈ 300
@@ -1400,12 +1399,12 @@ end
         # a raster beside the JSON is at the density its sidecar records; without the record it is unknown
         png = joinpath(dir, "png")
         blob_board("A5"; blob_sizes = (12mm, 0.2short_side), seed = 5, dir = png, output = Png(150dpi))
-        @test ustrip(dpi, load_board(onlyjson(png)).density) == 150
-        @test_throws ArgumentError load_board(onlyjson(png); density = 300dpi)
-        obj = JSON.parse(read(onlyjson(png), String); dicttype = Dict{String, Any})
+        @test ustrip(dpi, load_board(onlyfile(png, ".json")).density) == 150
+        @test_throws ArgumentError load_board(onlyfile(png, ".json"); density = 300dpi)
+        obj = JSON.parse(read(onlyfile(png, ".json"), String); dicttype = Dict{String, Any})
         delete!(obj, "render")
-        write(onlyjson(png), JSON.json(obj))
-        @test_throws ErrorException load_board(onlyjson(png))
+        write(onlyfile(png, ".json"), JSON.json(obj))
+        @test_throws ErrorException load_board(onlyfile(png, ".json"))
     end
 end
 
@@ -1420,8 +1419,8 @@ end
     numbers(line) = parse.(Float64, split(line))
     # [the page; every blob's matrix, ordered by its centre (the exact part)]
     by_centre(mats) = sort(mats; by = m -> (m[5], m[6]))
-    masters(dir) = let s = String(read(onlypdf(dir)))
-        [numbers(match(r"/MediaBox\s*\[([^\]]*)\]", s).captures[1]), by_centre(map(m -> parse.(Float64, m), blob_matrices(onlypdf(dir))))...]
+    masters(dir) = let s = String(read(onlyfile(dir, ".pdf")))
+        [numbers(match(r"/MediaBox\s*\[([^\]]*)\]", s).captures[1]), by_centre(map(m -> parse.(Float64, m), blob_matrices(onlyfile(dir, ".pdf"))))...]
     end
     stored(text) = let lines = split(strip(text), '\n')
         [numbers(replace(lines[1], "MediaBox" => "")), by_centre(numbers.(lines[2:end]))...]
@@ -1435,7 +1434,7 @@ end
         mktempdir() do dir
             BlobBoards.rebuild_board(read(json, String); dir)
             @test same(masters(dir), want)
-            @test JSON.parse(read(onlyjson(dir), String)).schema == BlobBoards.BOARD_SCHEMA     # a pixel-grid board is written as v5 too
+            @test JSON.parse(read(onlyfile(dir, ".json"), String)).schema == BlobBoards.BOARD_SCHEMA     # a pixel-grid board is written as v5 too
         end
         mktempdir() do dir
             BlobBoards.render_board(b; output = Pdf(), dir, config_hash = h)
@@ -1447,9 +1446,9 @@ end
 @testset "rebuild_board prints the stored blobs; a v4 board proves its configuration places them" begin
     mktempdir() do dir
         b = blob_board("A5"; blob_sizes = (6mm, 0.2short_side), seed = 0x4B, dir)
-        json = read(onlyjson(dir), String)
+        json = read(onlyfile(dir, ".json"), String)
         @test BlobBoards.rebuild_board(json).blobs == b.blobs                         # the stored blobs, verified
-        @test BlobBoards.rebuild_board(onlyjson(dir)).blobs == b.blobs               # ... or from the file's path
+        @test BlobBoards.rebuild_board(onlyfile(dir, ".json")).blobs == b.blobs               # ... or from the file's path
         # blob_board takes a paper name only: a JSON there says where it goes
         err = try; blob_board(json); nothing; catch e; e; end
         @test err isa ArgumentError && occursin("rebuild_board", err.msg)
@@ -1469,8 +1468,8 @@ end
         a, b = mktempdir(), mktempdir()
         blob_board("A5"; blob_sizes = (6mm, 0.2short_side), seed = 0x11, dir = a)
         blob_board("A5"; blob_sizes = (6mm, 0.2short_side), seed = 0x11, dir = b)
-        @test read(onlypdf(a)) == read(onlypdf(b))
-        @test occursin("/CreationDate (D:20251009085320Z)", String(read(onlypdf(a))))
+        @test read(onlyfile(a, ".pdf")) == read(onlyfile(b, ".pdf"))
+        @test occursin("/CreationDate (D:20251009085320Z)", String(read(onlyfile(a, ".pdf"))))
     end
     withenv("SOURCE_DATE_EPOCH" => "yesterday") do
         @test_throws ArgumentError blob_board("A5"; blob_sizes = (6mm, 0.2short_side), seed = 0x11, dir = mktempdir())
@@ -1547,9 +1546,9 @@ end
     # a v4 sidecar records the margin, not the board; it reads back to the same config
     mktempdir() do dir
         b = blob_board("Letter"; kw..., margin = m(0.25inch, 0.25inch), dir)
-        txt = read(onlyjson(dir), String)
+        txt = read(onlyfile(dir, ".json"), String)
         @test occursin("\"margin\"", txt) && !occursin("board_size", txt)
-        @test BlobBoards.load_board(onlyjson(dir)).bundle.preamble.board_config == bc(b)
+        @test BlobBoards.load_board(onlyfile(dir, ".json")).bundle.preamble.board_config == bc(b)
     end
     # the code carries the margin and spells a length in inches when that is shorter and exact
     letter = blob_board("Letter"; kw...)
@@ -1567,7 +1566,7 @@ end
         cp(joinpath(pkgdir(BlobBoards), "assets", "Gray-linear-v2-prtr.icc"), icc)
         out = joinpath(dir, "out")
         blob_board("A5"; blob_sizes = (6mm, 0.2short_side), seed = 1, dir = out, output = Pdf(icc_profile = icc))
-        @test occursin("/OutputCondition <FEFF", String(read(onlypdf(out))))
+        @test occursin("/OutputCondition <FEFF", String(read(onlyfile(out, ".pdf"))))
     end
     # the sheet font's path is the package's, resolved at run time (not baked in at precompile)
     @test isfile(BlobBoards.Authoring._sheet_font_file())

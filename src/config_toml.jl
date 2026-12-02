@@ -47,7 +47,7 @@ using TOML: TOML
 # fieldnames-derived table walk with its per-type hooks, the dotted default
 # lookup and the sorted writer. What stays here is BlobBoards': the retired-key
 # set, the tag registries and the hook methods for its own types.
-using VisualGeometryToolkitCore: present_kwargs, check_keys, toml_table, read_table,
+using VisualGeometryToolkitCore: present_kwargs, check_keys, toml_table, construct_from_table,
     allowed_keys, write_toml, TagRegistry, tag_of, CONFIG_VERSION_KEY, CONFIG_VERSIONS_KEY, current_config_version, ConfigVersions,
     toml_unbounded
 import VisualGeometryToolkitCore: toml_skip_fields, toml_field
@@ -472,7 +472,7 @@ _current_find_boards(table::AbstractDict) =
 
 function _track_from_toml(d::AbstractDict)
     _check_run_keys(d, allowed_keys(TrackConfig), "find_boards.track")
-    return TrackConfig(; read_table(TrackConfig, d)...)   # Core's reader: each present key in its field's type
+    return construct_from_table(TrackConfig, d; section = "find_boards.track")   # Core's one construction from a table
 end
 
 function _find_boards_from_toml(fb::AbstractDict; camera = nothing, image_size = nothing)
