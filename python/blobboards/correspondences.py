@@ -136,8 +136,9 @@ def write_native_calibration(out_dir, stem, K, dist, poses, image_size, provenan
 
 def write_opencv_calibration(run_dir, model, out_dir, **kw):
     """Calibrate the run with OpenCV (``calibrate_opencv``) and write it natively
-    (``write_native_calibration``) as ``calibration_opencv_<model>.json`` with its
-    ``_cameras.json`` + ``_poses.json`` in ``out_dir``."""
+    (``write_native_calibration``): ``calibration_opencv_<model>_cameras.json`` and
+    ``calibration_opencv_<model>_poses.json`` in ``out_dir`` (the OpenCV export itself is
+    only staged, never left there)."""
     r = calibrate_opencv(run_dir, model, **kw)
     cams, poses = write_native_calibration(out_dir, f"calibration_opencv_{model}", r["K"], r["dist"], r["poses"],
                                            r["image_size"], {"reprojection_error": r["rms"]})

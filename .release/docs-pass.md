@@ -1,4 +1,26 @@
-docs-pass: 952dd93
+docs-pass: 0e8522a + this commit (the 0.8.1 patch)
+landing: blobboards/blobboards.github.io 7f768e9 (no hand edit: the site is the Docs workflow's build of docs/src, its name carrying pkgversion; the push rebuilds it)
+
+# BlobBoards 0.8.1 docs pass (julia-docs-pass) — what 0e8522a touched
+
+[x] API diff since 0.8.0 (git diff 8eac6d9 -- src ext python README.md docs): no public Julia name added, removed or
+    re-signatured (`_convert_opencv_python` → `_write_opencv_python` and the new `_image_size_python` are the Python
+    package's private bridge). Python: `blobboards.correspondences` drops the constants `CAMERAS_MAJOR` and
+    `OPENCV_COEFFICIENTS` (neither in `__all__`, neither named by any page, test or bmvc2026); function signatures and
+    returned files unchanged. Python package 0.2.1 → 0.2.2.
+[x] Docstrings: the module docstring, `image_size` and `write_native_calibration` (0e8522a) state IO as the one reader
+    and writer of the camera; `write_opencv_calibration` claimed a `calibration_opencv_<model>.json` in `out_dir`, which
+    was only ever staged: now names the two native files. The `_image_size_python` / `_write_opencv_python` comments
+    state what they do.
+[x] Guides and READMEs (docs/src, README.md, python/README.md): none names the correspondences module's functions, the
+    deleted constants or dev/convert_legacy_cameras.jl (checked by search). CLAUDE.md's dev/ description no longer lists
+    "converters" (the one converter was deleted).
+[x] CHANGELOG: the 0.8.1 section (the patch justified; the IO refusals, including an image posed twice, by IO's
+    converter).
+[x] Gate (vcai Slurm, from General alone): the suite with the Python interface and the GPU items, python/tests (pytest),
+    argorder_check with no allow-list, the docs build.
+
+# (previous record) docs-pass: 952dd93
 landing: blobboards/blobboards.github.io 2cbc795 (no hand edit: the site is the Docs workflow's build of docs/src; the release rebuilds it)
 
 # BlobBoards 0.8.0 on the Core 0.14 stack — at 952dd93 (the [sources] removed and the floors raised since 2a0c03c: Project.toml and the CHANGELOG's solve-branch note only)

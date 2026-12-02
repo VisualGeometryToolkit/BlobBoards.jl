@@ -17,7 +17,7 @@ Examples
 (300, 400)
 """
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 from dataclasses import dataclass
 from typing import Optional

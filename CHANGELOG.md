@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
+
+A patch: no public Julia name is added, removed or re-signatured (the two functions the change touches,
+`_image_size_python` and `_write_opencv_python`, are the Python package's private bridge), and the Python package's
+functions keep their signatures and returned files. The `blobboards` Python package is 0.2.2: its
+`blobboards.correspondences` module drops the module constants `CAMERAS_MAJOR` and `OPENCV_COEFFICIENTS`, which no
+documented function took or returned (neither is in `blobboards.__all__`), and `image_size(run_dir)` now goes through
+Julia, as the module's other functions already did.
 
 ### Changed
 
@@ -13,7 +20,8 @@
     `opencv_camera` builds the camera, IO's one writer of the OpenCV shape, `save_opencv_calibration`, stages the export
     (it was hand-written in Python, a second writer of `fx fy cx cy k1…`; `OPENCV_COEFFICIENTS` is gone) and
     `convert_opencv_calibration` converts it, as before. The staged export now declares `unit = "mm"` (was
-    `tvec_unit`); the native files are unchanged. A wrong-length `dist` or a skewed `K` is refused by IO.
+    `tvec_unit`); the native files are unchanged. A wrong-length `dist`, a skewed `K` or an image posed twice is refused by
+    IO (`opencv_camera`, `save_opencv_calibration`, `convert_opencv_calibration`), as by the module's own checks before.
 - `dev/convert_legacy_cameras.jl` is deleted: a one-off (2026-08/09) port of the legacy `camera_matrix` /
   `distortion_coefficients` camera files of old dataset copies, and a second reader of the shape
   `bmvc2026/src/cameras.jl` `upstream_camera` reads for the cameras of record — which is now its only reader. (It is

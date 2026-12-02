@@ -78,7 +78,7 @@ Python package activates it), CairoMakie for the Makie plots, Revise; it
 resolves with the rest of the workspace.
 
 `gpu/Project.toml` is the GPU env (renamed from `dev/` 2026-09-07; `dev/` is now
-tooling only — `dev.jl` baselines, converters, archived logs, no Project.toml):
+tooling only — `dev.jl`'s gates baseline and the ICC profile generator, no Project.toml):
 it dev's the checkout and lists CUDA, cuDNN
 and CUDA_Runtime_jll as ordinary deps, and carries the runtime pin itself in a
 `[preferences.CUDA_Runtime_jll]` block (12.9, the SAME pin as the root
