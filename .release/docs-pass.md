@@ -1,4 +1,18 @@
-docs-pass: 0e8522a + this commit (the 0.8.1 patch)
+docs-pass: 07d2005
+landing: blobboards/blobboards.github.io 7f768e9 (no hand edit: the site is the Docs workflow's build of docs/src, its name carrying pkgversion; the push rebuilds it)
+
+# BlobBoards 0.8.1, rebased on VisualGeometryToolkitCore 0.14.1 / VisualGeometryToolkitIO 0.12.1 — at 07d2005
+
+[x] API diff since 5d85681 (git diff 5d85681 07d2005 -- src ext python README.md docs): no public name added, removed or
+    re-signatured. `RulerTick`'s supertype is Core's `ParametricFieldVector{2, T}` (still a `FieldVector{2, T}`); its
+    docstring says so. The `similar_type` pair it carried is deleted (Core's one method serves it).
+[x] CHANGELOG 0.8.1: the Core 0.14.1 / IO 0.12.1 floors, RulerTick, the identity pins' `same_record`, and the three
+    duplication findings the owner accepted as false positives, each with its one-line reason.
+[x] Gate (vcai Slurm): the suite (CPU items, Python interface, GPU items), pytest, argorder_check with no allow-list, the
+    docs build, upstream duplication (outside vs inside bmvc2026/), the floor check, against Core 0.14.1 / IO 0.12.1 from
+    a gate-local registry (see the release report).
+
+# (previous record) docs-pass: 0e8522a + this commit (the 0.8.1 patch)
 landing: blobboards/blobboards.github.io 7f768e9 (no hand edit: the site is the Docs workflow's build of docs/src, its name carrying pkgversion; the push rebuilds it)
 
 # BlobBoards 0.8.1 docs pass (julia-docs-pass) — what 0e8522a touched

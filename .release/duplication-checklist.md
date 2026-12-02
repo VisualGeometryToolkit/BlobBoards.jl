@@ -35,3 +35,14 @@ closes it; an open item says what it waits for. The release leg refuses while an
 
 Pasted from the gate's prep (`check_duplication(BlobBoards)`, stack VGTK_STACK_PATHS = w10-lodr, w10-rsdr, w10-cb, w10-ps)
 at the release commit.
+
+## 0.8.1 (owner decision 2026-12-02: fixed structurally upstream, no DUPLICATION.toml)
+
+- [x] src/types.jl `RulerTick`'s `StaticArrays.similar_type` method pair (Core's `Size2` held the same pair) →
+  VisualGeometryToolkitCore 0.14.1's `ParametricFieldVector`, the one `similar_type` of a FieldVector whose one parameter
+  is its eltype; `RulerTick` subtypes it (07d2005)
+- [x] test/suites/identity_pins.jl `_same_record` (IO's private `_same_tree` was the same recursion) →
+  VisualGeometryToolkitIO 0.12.1's `same_record`, the one recursion over parsed records (07d2005)
+- [x] accepted by the owner as not the same concept (listed with reasons in the CHANGELOG, code unchanged):
+  `_xml_text` ⇔ IO test `as_v4_rig`, `_recorded_density` ⇔ IO `colmap_model`, `_augmentation_homography` ⇔ Core
+  `_refine_strategy`
