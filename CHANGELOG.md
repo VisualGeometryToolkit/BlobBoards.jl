@@ -27,6 +27,13 @@ Julia, as the module's other functions already did.
   `bmvc2026/src/cameras.jl` `upstream_camera` reads for the cameras of record — which is now its only reader. (It is
   in git history, 3c0ffa3, should an unconverted copy turn up.)
 
+### Fixed
+
+- `python/tests`' GPU parity test (`test_find_boards_matches_julia_gpu`, skipped without a GPU) read Julia's
+  `find_boards` results as 0.7's `(uid, model, quality, scored)` tuples, a `BoundsError` since 0.8.0's
+  `uid => FoundBoard`; it reads `board.correspondences.weights`. The four board TIFFs' byte pins are 0.8.1's (the
+  version they print).
+
 ## 0.8.0 (2026-12-01)
 
 A breaking release on VisualGeometryToolkitCore 0.14 (`[compat]` VisualGeometryToolkitCore `"0.14"`,

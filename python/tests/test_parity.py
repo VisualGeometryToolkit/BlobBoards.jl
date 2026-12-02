@@ -191,7 +191,7 @@ def _julia_find(jl, board_paths, model_path, gallery_path, img_expr, camera=None
             bundles = Dict(b.uid => b.bundle for b in BlobBoards.load_board.({paths}))
         r = BlobBoards.find_boards(feats, net, {img_expr}; board_bundles = bundles,
                                    config = BlobBoards.FindBoardsConfig(geometry = {geo}))
-        [(u, count(BlobBoards.VisualGeometryToolkitCore.is_map_inlier, s.weights)) for (u, m, q, s) in r]
+        [(u, count(BlobBoards.VisualGeometryToolkitCore.is_map_inlier, b.correspondences.weights)) for (u, b) in r]
     end""")
 
 
