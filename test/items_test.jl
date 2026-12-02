@@ -144,7 +144,14 @@ end
     include("suites/serialization.jl")
 end
 
-@testitem "identity and byte pins" begin
+# The one file of an extension a board directory holds (its print file ".pdf", its sidecar ".json"), for the items
+# that write boards and read them back.
+@testsetup module BoardFiles
+export onlyfile
+onlyfile(dir, ext) = only(filter(endswith(ext), readdir(dir; join = true)))
+end
+
+@testitem "identity and byte pins" setup = [BoardFiles] begin
     using JSON
     import VisualGeometryToolkitIO as VgtkIO
     include("suites/identity_pins.jl")
@@ -190,7 +197,7 @@ end
     include("suites/patterns.jl")
 end
 
-@testitem "boards" begin
+@testitem "boards" setup = [BoardFiles] begin
     using JSON
     import VisualGeometryToolkitIO as VgtkIO
     using VisualGeometryToolkitCore: mm, dpi, px, inch, ustrip, uconvert, intersects, sha256_hex

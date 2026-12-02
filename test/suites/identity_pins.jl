@@ -30,7 +30,6 @@ _sha(bytes) = bytes2hex(sha256(bytes))
 # A file's bytes less its `generator` (the IO and BlobBoards versions that wrote it, which move every release):
 # what a byte pin holds.
 _pinned(bytes) = replace(String(copy(bytes)), r"\n    \"generator\": \{.*?\n    \},"s => "")
-_onlyext(dir, ext) = only(filter(endswith(ext), readdir(dir; join = true)))
 
 # Two parsed records are the same record: the same keys (the schema aside), every
 # number equal as a number (`3` and `3.0`: a v5 file printed an integral float as
@@ -182,11 +181,11 @@ const PINNED_PATTERN_V3_JSON = """
             @test _sha(BlobBoards.canonical_config_json(b.preamble)) == "80388c6c81978b0923d85f0a9e95aa2e7c94eff600d09bea40ceaf8e50fc1e4b"
             @test BlobBoards.board_code(b.preamble) ==
                 "BB4/148MM/210MM/10MM/10MM/10MM/10MM/0MM/10MM/5MM/10MM/5MM/1234/2.83464566929/18.1415/3/5000/1.2/2/D/DA6009BB"
-            @test _sha(_pinned(read(_onlyext(dir, ".json")))) == "e6760fb39d52f82d2b7678eaf7dc65df295730a010ecbc2d655568384c9b7537"
+            @test _sha(_pinned(read(onlyfile(dir, ".json")))) == "e6760fb39d52f82d2b7678eaf7dc65df295730a010ecbc2d655568384c9b7537"
             @test basename(BlobBoards._render_cache_dir(hash_config(b.preamble), true)) == "da6009bb31d28be9_05984910"
             # write → read → write is byte-identical: the lift paths (margin, ruler_width, corner_size, layout_grid,
             # the blob columns) lose nothing
-            written = _onlyext(dir, ".json")
+            written = onlyfile(dir, ".json")
             bundle, _, stored = BlobBoards.load_bundle(written)
             BlobBoards.save_json(joinpath(dir, "again.json"), bundle; config_hash = stored, render = BlobBoards._render_record(BlobBoards.Pdf(), true))
             @test read(joinpath(dir, "again.json")) == read(written)
@@ -210,7 +209,7 @@ const PINNED_PATTERN_V3_JSON = """
         # a raster output records its density (a quantity) in the render block
         mktempdir() do dir
             blob_board("A5"; blob_sizes = (5.0mm, 0.2short_side), seed = 0x77, dir, output = BlobBoards.Png(150dpi), id_label = true)
-            json = read(_onlyext(dir, ".json"))
+            json = read(onlyfile(dir, ".json"))
             @test _sha(_pinned(json)) == "7e36d78899345c78525dfe99b9230112939f55edcdf6cf8dbe09c0f1d4d2c639"
             @test occursin("cd5a5372d3c7c38f4b2a3724759421f44d354027b127b9a5623543dc37ec4017", String(json))
         end
@@ -234,7 +233,7 @@ const PINNED_PATTERN_V3_JSON = """
         end
         mktempdir() do dir
             BlobBoards.rebuild_board(joinpath(_FIXTURES, "odd300.json"); dir)
-            @test _sha(_pinned(read(_onlyext(dir, ".json")))) == "3e9d12ec9cd09abba42ba74be3680005effc5fae9e30e9160df3ee51060a120e"
+            @test _sha(_pinned(read(onlyfile(dir, ".json")))) == "3e9d12ec9cd09abba42ba74be3680005effc5fae9e30e9160df3ee51060a120e"
         end
     end
 
@@ -313,7 +312,7 @@ const PINNED_PATTERN_V3_JSON = """
         mktempdir() do dir
             sq(v) = BlobBoards.Size2(width = v, height = v)
             b = blob_board("Letter"; blob_sizes = (4.0mm, 0.2short_side), seed = 0x5150, margin = sq(0.33inch), dir = joinpath(dir, "b"))
-            o = JSON.parse(read(_onlyext(joinpath(dir, "b"), ".json"), String); dicttype = Dict{String, Any})
+            o = JSON.parse(read(onlyfile(joinpath(dir, "b"), ".json"), String); dicttype = Dict{String, Any})
             @test o["units"]["length"] == "inch"
             # a v5 file declaring inches, its PDF's bleed in them: the retired units layout, no envelope
             o["schema"] = "blobboards/board/v5"
@@ -419,7 +418,7 @@ const PINNED_PATTERN_V3_JSON = """
             mktempdir() do dir
                 b = blob_board(paper; blob_sizes = (4.0mm, 0.2short_side), seed = 0x5150, dir, kw...)
                 @test b.preamble.board_config.margin.width == 0.33inch
-                file = _onlyext(dir, ".json")
+                file = onlyfile(dir, ".json")
                 # not millimetres: no file number in them reads back to a 0.33 inch margin
                 @test BlobBoards.parse_unit(JSON.parse(read(file, String)).units.length) != mm
                 back, stored = BlobBoards._parse_bundle(file)

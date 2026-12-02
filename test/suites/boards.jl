@@ -1,5 +1,3 @@
-# The one print file (".pdf") or sidecar (".json") a board directory holds
-onlyfile(d, ext) = only(filter(endswith(ext), readdir(d; join = true)))
 
 # 8-bit levels of an image
 levels(a) = Int16[reinterpret(x.val) for x in a]
