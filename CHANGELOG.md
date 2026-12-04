@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.2
+
+- **Julia 1.13.4 or newer** (`julia = "1.13.4"`, was `"1.13"`), the stack's one Julia floor. On Julia 1.13.0 (macOS,
+  Apple silicon) NLLSsolver 5.3.4's `updatesymA!` raises an `ArgumentError` from `Base.unaliascopy` of a
+  `StaticArrays.SizedArray` under VisualGeometryToolkitCore's Levenberg–Marquardt route; on the same runners Julia
+  1.13.4 runs it without error (RadiometricCamera 0.6.2, General #178313's review). The test, test/training, docs, gpu,
+  examples and authoring environments carry the same floor; the pinned paper project bmvc2026/ keeps its own. No API
+  change, no record change.
+
 ## 0.8.1
 
 A patch: no public Julia name is added, removed or re-signatured (the two functions the change touches,
