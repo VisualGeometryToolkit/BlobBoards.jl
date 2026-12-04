@@ -1,3 +1,17 @@
+docs-pass: 3711fd1
+landing: blobboards/blobboards.github.io (no hand edit: the site is the Docs workflow's build of docs/src; the push rebuilds it)
+
+# BlobBoards 0.8.2, the Julia 1.13.4 floor — at 3711fd1
+
+[x] API diff since 0.8.1: none (no file under src/, ext/ or python/ changed).
+[x] Every statement of the required Julia version says 1.13.4: README.md, docs/src/index.md, overview.md and the guides
+    getting-started.md, install.md and python.md. bmvc2026/ is pinned and outside this review.
+[x] CHANGELOG 0.8.2: the floor and its reason.
+[x] The four board TIFFs re-pinned at 0.8.2 (3711fd1), as at every version.
+[x] Docs build: green in the fresh-clone gate on Julia 1.13.4 (vcai job 17497).
+
+---
+
 docs-pass: 07d2005
 landing: blobboards/blobboards.github.io 7f768e9 (no hand edit: the site is the Docs workflow's build of docs/src, its name carrying pkgversion; the push rebuilds it)
 
