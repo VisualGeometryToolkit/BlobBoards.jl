@@ -709,16 +709,16 @@ end
 # `write_tiff` (the stack's one TIFF codec, the io095 port) writes exactly what BlobBoards' own libtiff writer wrote:
 # checked 2026-11-13 on these four boards at 0.7.0 (BlobBoards' writer on w10-bb-tmp 8177304 against IO's on dfe28d5,
 # equal bytes). The sheet prints the package version in its footer and the TIFF's Software tag names it, so these pins
-# are a version's: re-pin at each version bump (0.6.2's differ from 0.7.0's in those two places only; 0.7.1, 0.7.2, 0.7.3, 0.7.4, 0.8.0 and 0.8.1
+# are a version's: re-pin at each version bump (0.6.2's differ from 0.7.0's in those two places only; 0.7.1, 0.7.2, 0.7.3, 0.7.4, 0.8.0, 0.8.1 and 0.8.2
 # re-pinned, their only change to these bytes the version).
-const _TIFF_GOLDEN = [   # (size, blob sizes, seed, density, sha256 of the TIFF at BlobBoards 0.8.1)
-    ("A5", (4mm, 0.2short_side), 0x44, 100dpi, "530a4ab8ae2f6c2c2cabaab97b3b620dc4fcf88fa4d669b8df87a95d70c9f180"),
-    ("A5", (1mm, 6mm), 0x77, 300dpi, "56a91ece33e40f96259575d7b989b50ed302d40b8bf3f4f8df11d483d12913b4"),
-    ("A4", (4.0mm, 0.2short_side), 0x1234, 150dpi, "8a438493ee105052516305bad7722f988c847a56a0ce775950eb145479adf471"),
-    ("Letter", (2mm, 0.25short_side), 0x05, 600dpi, "0b27e03e5ce055adf67ca5291ac808f3a7ab73531bfd64c8e671401d93cf0882"),
+const _TIFF_GOLDEN = [   # (size, blob sizes, seed, density, sha256 of the TIFF at BlobBoards 0.8.2)
+    ("A5", (4mm, 0.2short_side), 0x44, 100dpi, "e5ad8f1c6385cfb980e838a1ca4862ba905137d283f31db767858475c9e6f5e0"),
+    ("A5", (1mm, 6mm), 0x77, 300dpi, "c8536386e850049da39c24bdb3842dea74d53e0f1da97ff6efee182b8c361a3c"),
+    ("A4", (4.0mm, 0.2short_side), 0x1234, 150dpi, "fcc1e2e722792e4c02cc5e2711e54e5763738c628f0866405c8413f85ee2f969"),
+    ("Letter", (2mm, 0.25short_side), 0x05, 600dpi, "25a41c1306afd301bac720fed7605e225a5306c9467a8ab327e32c264fc0a9f7"),
 ]
 @testset "board TIFFs: byte pins (IO's write_tiff, BlobBoards' bytes)" begin
-    @test pkgversion(BlobBoards) == v"0.8.1"   # the pins are this version's (see above)
+    @test pkgversion(BlobBoards) == v"0.8.2"   # the pins are this version's (see above)
     for (sz, bs, seed, d, digest) in _TIFF_GOLDEN
         mktempdir() do dir
             blob_board(sz; blob_sizes = bs, seed, dir, output = Tiff(d; icc_profile = :linear))
