@@ -15,14 +15,13 @@ GPU. It is the implementation of
 
 ## Installation
 
-BlobBoards requires Julia 1.13.4 or later.
-
-The example below finds a board on the CPU, and imports one name from
-VisualGeometryToolkitCore, the stack package that owns it:
-
 ```julia-repl
 pkg> add BlobBoards VisualGeometryToolkitCore
 ```
+
+BlobBoards requires Julia 1.13.4 or later. It and every dependency are in
+Julia's General registry. The example below finds a board on the CPU, and
+imports one name from VisualGeometryToolkitCore, the stack package that owns it.
 
 ### Install for your task
 

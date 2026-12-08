@@ -99,7 +99,8 @@ See the [Coordinates Guide](guide/coordinates.md) for detailed documentation.
 
 ## Installation
 
-Julia 1.13.4+ is the only requirement. [Install for your task](guide/install.md)
+BlobBoards requires Julia 1.13.4 or later. It and every dependency are in
+Julia's General registry. [Install for your task](guide/install.md)
 gives the `pkg> add` line of each task (authoring, finding boards on the CPU or
 a GPU, tracking, plotting, training, Python, a clone) and a runnable example of
 each.

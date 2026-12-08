@@ -9,8 +9,8 @@ exactly the packages its task needs, and the example under it loads exactly
 those. Calling an extension's function without its packages raises an error
 that names the line to run.
 
-BlobBoards requires Julia 1.13.4 or later; it and every package below come from
-General.
+BlobBoards requires Julia 1.13.4 or later. It and every package below are in
+Julia's General registry.
 
 | Task | Install | Example |
 |------|---------|---------|

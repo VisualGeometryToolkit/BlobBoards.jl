@@ -68,15 +68,15 @@ margin on the smallest markers. Under 50% occlusion, they still detect 69% of bo
 with essentially unchanged median translation error, while AprilTag and ArUco detect
 none.
 
-## Install
-
-BlobBoards requires Julia 1.13.4 or later.
-
-The example below finds a board on the CPU:
+## Installation
 
 ```julia-repl
 pkg> add BlobBoards VisualGeometryToolkitCore
 ```
+
+BlobBoards requires Julia 1.13.4 or later. It and every dependency are in
+Julia's General registry. The example below finds a board on the CPU, and
+imports one name from VisualGeometryToolkitCore, the stack package that owns it.
 
 Finding boards on a GPU, plotting, training and the Python package each have
 their own line: see [Install for your task](guide/install.md), which gives the

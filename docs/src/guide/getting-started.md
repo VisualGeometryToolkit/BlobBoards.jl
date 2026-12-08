@@ -4,15 +4,15 @@ This guide walks through the basics of generating blob patterns and calibration 
 
 ## Installation
 
-Julia 1.13.4+ is the only requirement; board authoring needs no external tools and no
-pixi (pixi is only for the [Python interface](python.md)). Everything comes
-from General.
-
 Every example on this page authors boards and needs BlobBoards alone:
 
 ```julia-repl
 pkg> add BlobBoards
 ```
+
+BlobBoards requires Julia 1.13.4 or later. It and every dependency are in
+Julia's General registry. Board authoring needs no external tools and no pixi
+(pixi is only for the [Python interface](python.md)).
 
 Finding boards, on the CPU or a GPU, tracking, plotting, training and the
 Python package each have their own install line: see
